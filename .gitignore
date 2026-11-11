@@ -13,7 +13,9 @@ dartmoq-qwen3.5/
 # run.sh
 *.json
 *.csv
+*.txt
 models
 CLAUDE.md
 quant_ckpt/**
 papers/*.txt
+roadmaps/*.tsv

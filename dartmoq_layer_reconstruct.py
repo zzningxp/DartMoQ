@@ -98,6 +98,11 @@ def reconstruct_moe_from_existing(model, layer, layer_idx, inps,
             "a8s8m... must not contain bit 3 (kernels support 1/2/4/8 only)")
 
     turboquant_outlier_modes = {
+        # "turboquant_activation": June-era diffrank criterion. The 2026-06-03
+        # rename (5a13dbd) dropped it and gave "iipl" the same formula; restored
+        # for the June qwen3 diffrank rerun. Values == turboquant_iipl by
+        # construction on current code.
+        "turboquant_activation": "activation",
         "turboquant_iipl_fea": "iipl",
         "turboquant_iipl": "iipl",
         "turboquant_innerproduct_fea": "innerproduct",

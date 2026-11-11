@@ -298,7 +298,7 @@ def turboquant_outlier_activation_aware_rates(
     safeguard is applied here.
     """
 
-    if mode not in ("iipl", "innerproduct", "diagonal", "hessian", "qjl_sensitivity", "mse"):
+    if mode not in ("iipl", "innerproduct", "diagonal", "hessian", "qjl_sensitivity", "mse", "activation"):
         raise ValueError(f"unknown TurboQuant outlier mode: {mode!r}")
     if sketch_dim <= 0:
         raise ValueError("sketch_dim must be > 0")
@@ -368,6 +368,13 @@ def turboquant_outlier_activation_aware_rates(
             return weight_score
 
         if mode == "iipl":
+            weight_score = up_loss.sum(dim=1) + gate_loss.sum(dim=1) + down_loss.sum(dim=0)
+            return weight_score * zw_norm2
+
+        # "activation": June-era rank criterion (pre-5a13dbd rename; the rename
+        # turned it into "iipl" with this same formula). Restored for the June
+        # qwen3 diffrank rerun — values identical to iipl by construction.
+        if mode == "activation":
             weight_score = up_loss.sum(dim=1) + gate_loss.sum(dim=1) + down_loss.sum(dim=0)
             return weight_score * zw_norm2
 
@@ -453,6 +460,12 @@ def turboquant_outlier_activation_aware_rates(
             return weight_score
 
         if mode == "iipl":
+            weight_score = up_loss.sum(dim=1) + gate_loss.sum(dim=1) + down_loss.sum(dim=0)
+            return weight_score * zw_norm2
+
+        # "activation": June-era criterion, formula identical to iipl (see the
+        # in-memory branch above for the rename history)
+        if mode == "activation":
             weight_score = up_loss.sum(dim=1) + gate_loss.sum(dim=1) + down_loss.sum(dim=0)
             return weight_score * zw_norm2
 
