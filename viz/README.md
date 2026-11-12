@@ -4,13 +4,29 @@
 viz/
 ├── __init__.py                # package entry
 ├── _cache_io.py               # shared helpers: cache loading, model registry, plot style
-├── headroom.py                # 4 motivation panels  — see table below
+├── data/                      # 图表数据表 (e.g. result1_<model>.csv, 由脚本生成)
+│
+│   —— 论文(正文+附录) + GitHub README 用图 ——
+├── result1_curves.py          # 五模型主结果曲线（原 Excel 版的脚本化替代, → figs/result1-*.pdf/.png）
+├── headroom.py                # Motivation panels — see table below
+├── bit_loss_fit.py            # bit-loss 拟合 (fit_comparison / log_quadratic / quant_compare / r2_comparison)
+├── high_sensitivity_analysis.py # multi_expert 敏感性面板
+├── allocation_case_study.py   # 分配案例展示
+├── seed_influence_ppl_boxplot.py
+├── ablation_disable_0bit_prune.py / ablation_rank_mode.py /
+│   ablation_slices_num.py / ablation_global_ablation_plots.py   # 四组 ablation
+│
+│   —— 活跃实验 / rebuttal ——
+├── dump_activation_rates.py   # one-off dumper: per-layer expert activation rates → intermediate_result/
+├── e4_alloc_baselines.py      # rebuttal E4/E6
+│
+│   —— 待裁决（候选 appendix，暂留）——
 ├── metric_geometry.py         # G.1 – G.4 — Challenge 1 (sensitivity geometry)
 ├── seed_stability.py          # S.1 – S.5 — TurboQuant seed variance diagnosis
-├── dump_activation_rates.py   # one-off dumper: per-layer expert activation rates → intermediate_result/
-├── micro_expert_rank_boxplot.py # shared implementation for DP score diagnostics
-├── dp_score_tests/            # Exp.4/5 DP assigned-loss diagnostic entrypoints
-└── legacy.py                  # re-exports of the old per-layer plotting functions
+├── validate_extrapolation.py / extrapolation_violation_stats.py
+│
+└── scratch/                   # 未进论文/README 的诊断、探索、旧变体（不删，仅归档）
+    └── 13 个脚本 + dp_score_tests/ + 1 png；从仓库根 python -m viz.scratch.<name> 运行
 ```
 
 Each viz module exposes a `main()` callable as `python -m viz.<module>`.
@@ -33,11 +49,10 @@ rates materialised under `intermediate_result/expert_activate/{model_id}/` by
 | Module | Panels | Paper section |
 |---|---|---|
 | `headroom`        | `amgm`, `top10ratio`, `act_vs_sens`, `layer_expert_neuron_compare` | **Motivation** (§1 intro / §3.1 preliminary) |
-| `metric_geometry` | G.1 – G.4 | **Challenge 1** (§4.1: finding the right sensitivity metric)       |
-| `seed_stability`  | S.1 – S.5 | **Analysis**: why DartMoQ slicing reduces TurboQuant QR seed variance |
-| `dp_score_tests`  | Exp.4 – Exp.5 | **Diagnostics**: inspect final DP assigned loss by expert and by global DP order |
+| `metric_geometry` | G.1 – G.4 | **Challenge 1** (§4.1: finding the right sensitivity metric) — 待裁决，候选 appendix       |
+| `seed_stability`  | S.1 – S.5 | **Analysis**: why DartMoQ slicing reduces TurboQuant QR seed variance — 待裁决，候选 appendix |
+| `dp_score_tests` (→ `viz/scratch/`) | Exp.4 – Exp.5 | **Diagnostics**: inspect final DP assigned loss by expert and by global DP order（未进论文/README，已归档 scratch） |
 | `dp_utils` internal | —      | **Challenge 2** (§4.2: quadratic log-fit & 0-bit extrapolation)    |
-| `legacy`          | —         | Appendix (supplementary per-layer debugging figures)               |
 
 > Note: an originally planned per-model neuron-loss-CDF panel was dropped —
 > the same dispersion information is captured more compactly by `amgm` and
@@ -135,7 +150,7 @@ python -m viz.seed_stability --model deepseek-v1-moe-16b \
   --slice-expert-num 8 --skip aggregate
 ```
 
-### Exp.4-5 — DP assigned-loss diagnostics (`viz/dp_score_tests/`)
+### Exp.4-5 — DP assigned-loss diagnostics (`viz/scratch/dp_score_tests/`, 已归档)
 
 These scripts are PR-facing diagnostics for the bit-allocation pipeline. They
 focus on the final DP assigned loss: Exp.4 groups the assigned losses by expert,
@@ -143,13 +158,13 @@ and Exp.5 plots the same assigned losses along the global DP ordering.
 
 | Exp. | Entrypoint | Y-axis / formula | X-axis | Purpose |
 |---|---|---|---|---|
-| 4 | `python -m viz.dp_score_tests.exp_4.plot_exp4_assigned_loss_vs_uniform` | `sum(q_rates[assigned_bit]) * activation` | expert | Plot final assigned loss by expert; with `--include-uniform-baseline`, also outputs the no-sort, no-DP, fixed-bit boxplot at the same integer bpw. |
-| 5 | `python -m viz.dp_score_tests.exp_5.plot_exp5_assigned_loss_by_order` | `sum(q_rates[assigned_bit]) * activation` | DP sorted sub-expert index | Check whether final assigned losses look reasonable along the DP sorted queue. |
+| 4 | `python -m viz.scratch.dp_score_tests.exp_4.plot_exp4_assigned_loss_vs_uniform` | `sum(q_rates[assigned_bit]) * activation` | expert | Plot final assigned loss by expert; with `--include-uniform-baseline`, also outputs the no-sort, no-DP, fixed-bit boxplot at the same integer bpw. |
+| 5 | `python -m viz.scratch.dp_score_tests.exp_5.plot_exp5_assigned_loss_by_order` | `sum(q_rates[assigned_bit]) * activation` | DP sorted sub-expert index | Check whether final assigned losses look reasonable along the DP sorted queue. |
 
 Typical Qwen3 TurboQuant command for Exp.4:
 
 ```bash
-python -m viz.dp_score_tests.exp_4.plot_exp4_assigned_loss_vs_uniform \
+python -m viz.scratch.dp_score_tests.exp_4.plot_exp4_assigned_loss_vs_uniform \
   --model qwen3-30b-a3b \
   --quantmode turboquant \
   --rank-mode turboquant_innerproduct \
