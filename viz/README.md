@@ -8,6 +8,9 @@ viz/
 │
 │   —— 论文(正文+附录) + GitHub README 用图 ——
 ├── result1_curves.py          # 五模型主结果曲线（原 Excel 版的脚本化替代, → figs/result1-*.pdf/.png）
+│                              #   qwen3: --build-qwen3 —— ipe/camera/origin 取 logs/qwen3rr/RESULTS.txt,
+│                              #     gptq-dp/GEMQ 取六月表 moe2_gemq2__qwen3-30ba3b.csv（口径裁决见脚本注）
+│                              #   四模型: --build-moe2 从 viz/data/csv/moe2_gemq2__*.csv（含 GEMQ 第4系列）
 ├── headroom.py                # Motivation panels — see table below
 ├── bit_loss_fit.py            # bit-loss 拟合 (fit_comparison / log_quadratic / quant_compare / r2_comparison)
 ├── high_sensitivity_analysis.py # multi_expert 敏感性面板
