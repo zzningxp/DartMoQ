@@ -30,12 +30,36 @@ INTERMEDIATE_RESULT_DIR = "intermediate_result"
 # never enters a packed bucket)
 PACKED_SUPPORTED_BITS = {0, 1, 2, 4}
 
+
+def _original_intermediate_size(layer, model) -> int:
+    """单个专家的原始中间维度。
+
+    transformers 4.x: experts 是 ModuleList，可 experts[0].gate_proj.weight.shape[0]。
+    transformers 5.x: 专家融合为 OlmoeExperts.gate_up_proj
+    [num_experts, 2*intermediate, hidden]，不可下标，需按张量形状或 config 推出。
+    """
+    experts = layer.mlp.experts
+    try:
+        return int(experts[0].gate_proj.weight.shape[0])
+    except (TypeError, KeyError, IndexError, AttributeError):
+        pass
+    gate_up = getattr(experts, "gate_up_proj", None)
+    if gate_up is not None and getattr(gate_up, "dim", lambda: 0)() == 3:
+        return int(gate_up.shape[1] // 2)
+    cfg = model.config
+    for name in ("moe_intermediate_size", "intermediate_size"):
+        value = getattr(cfg, name, None)
+        if value:
+            return int(value)
+    raise ValueError(f"cannot determine expert intermediate size for {type(experts).__name__}")
+
+
 @torch.no_grad()
 def reconstruct_moe_from_existing(model, layer, layer_idx, inps,
                                   n_experts, n_activated, slice_expert_num,
                                   ori_activated, device, qscheme,
                                   use_hybrid_moe, global_mode, quantmode, args):
-    original_intermediate_size=int(layer.mlp.experts[0].gate_proj.weight.shape[0])
+    original_intermediate_size = _original_intermediate_size(layer, model)
     if global_mode:
         cache_dir = os.path.join(INTERMEDIATE_RESULT_DIR, "expert_activate", model.model_id)
         cache_path = os.path.join(cache_dir, f"{model.model_id}_L{layer_idx}.pt")
