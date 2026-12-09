@@ -117,8 +117,9 @@ class WxA8Linear(WxA16Linear):
         # kernel 标量传入（capture 时按常量固化，数值不变）。
         self._cb_step = uniform_codebook_step(self.codebook.to(device))
         # 原始 buffer 移到 CPU 释放显存（与 MoE 的 offload_original_to_cpu 一致）
-        self.packed_indices = self.packed_indices.cpu()
-        self.norms = self.norms.cpu()
+        if getattr(self, 'offload_original_weights', True):
+            self.packed_indices = self.packed_indices.cpu()
+            self.norms = self.norms.cpu()
         self._gf_built = True
 
     @torch.no_grad()

@@ -52,7 +52,7 @@ sys.modules.setdefault("turboquant_model", sys.modules[__name__])
 from .codebook import get_codebook
 
 # 旋转模块：随机正交旋转矩阵（QR分解/Hadamard变换）
-from .rotation import generate_rotation_matrix
+from .rotation import generate_rotation_matrix, rotation_cache_stats
 
 # 量化核心模块：基础 TurboQuant 量化算法
 from .quantize import (
@@ -152,6 +152,7 @@ __all__ = [
 
     # ============ 旋转模块 ============
     "generate_rotation_matrix",
+    "rotation_cache_stats",
 
     # ============ 量化核心 ============
     "pack_4bit",

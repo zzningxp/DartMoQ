@@ -599,7 +599,8 @@ def _patch_legacy_cache_api():
 def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
                          standby_cpu: bool = False, seqlen: int = 2048,
                          inference_quant_mode: str = "wxa16",
-                         trust_remote_code: bool = True):
+                         trust_remote_code: bool = True,
+                         attn_implementation: str = None):
     """Load a quantized checkpoint, skipping calibration and in-place quantization.
 
     Args:
@@ -659,6 +660,7 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
         # 老 remote modeling 的 rope_scaling 兼容（见 _patch_legacy_rope_scaling），
         # 原生 modeling 不动（dsv2/qwen3/olmoe 已实测通过物化 dict 路径）
         _patch_legacy_rope_scaling(config)
+    attention_kwargs = {"attn_implementation": attn_implementation} if attn_implementation else {}
     model = AutoModelForCausalLM.from_pretrained(
         base_model_path,
         config=config,
@@ -666,6 +668,7 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
         dtype=torch.bfloat16,
         low_cpu_mem_usage=True,
         trust_remote_code=trust_remote_code,
+        **attention_kwargs,
     )
     print(f"Meta structure built in {time.time() - tick0:.2f}s")
 
@@ -699,6 +702,9 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
     if not standby_cpu:
         print(f"Moving quantized model to {DEV}...")
         model.to(DEV)
+        # The skeleton was built on meta; keep HF's placement metadata in
+        # agreement with the actual tensors after complete GPU materialization.
+        model.hf_device_map = {"": str(DEV)}
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 

@@ -126,8 +126,16 @@ if __name__ == '__main__':
         help='Save quantized checkpoint (packed safetensors + meta.json) to this directory '
              'after quantization. 自动启用 WxA16 真量化路径。'
     )
+    parser.add_argument('--wikitext2-path', default=None,
+                        help='Local wikitext-2-raw-v1 parquet directory (no Hub lookup).')
+    parser.add_argument('--eval-datasets', nargs='+', choices=['wikitext2', 'c4'],
+                        default=['wikitext2', 'c4'], help='Datasets for post-quantization PPL.')
+    parser.add_argument('--skip-ppl-eval', action='store_true',
+                        help='Save the checkpoint and leave PPL/timing to eval_dartmoq.py.')
 
     args = parser.parse_args()
+    if args.wikitext2_path:
+        os.environ['DARTMOQ_WIKITEXT2_DIR'] = os.path.abspath(args.wikitext2_path)
 
     # structured log header (parsed by logs_parser.py's new format;
     # keep the leading field names unchanged)
@@ -199,7 +207,8 @@ if __name__ == '__main__':
 
     # wikitext2/c4 PPL 验证挪到 save 之后：eval 阶段崩溃（如 dsv2 1bpw c4
     # 段错误）不再丢失量化 checkpoint
-    run_wiki_c4_ppl(dartmoq_model, tokenizer, args)
+    if not args.skip_ppl_eval:
+        run_wiki_c4_ppl(dartmoq_model, tokenizer, args)
 
     time_zero_eval = 0.0
     if args.eval_zero and not args.standby_layer_cpu:
@@ -221,4 +230,3 @@ if __name__ == '__main__':
     print(f"Runtime of training-free construction (ppl): {tick1 - tick:.2f}")
     print(f"Current finish time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime())}")
     print(f"Finish time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime())}")
-    time.sleep(120)

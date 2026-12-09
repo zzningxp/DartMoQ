@@ -44,8 +44,19 @@ def get_git_hash() -> str:
 
 
 def get_wikitext2(nsamples, seed, seqlen, tokenizer, bsz = 1):
-    traindata = load_dataset('wikitext', 'wikitext-2-raw-v1', split='train')
-    testdata = load_dataset('wikitext', 'wikitext-2-raw-v1', split='test')
+    local_path = os.environ.get('DARTMOQ_WIKITEXT2_DIR')
+    if local_path:
+        from offline_experiment import resolve_wikitext2_files
+        files = resolve_wikitext2_files(local_path)
+        print(f"Loading local WikiText2 parquet: {local_path}", flush=True)
+        local_data = load_dataset('parquet', data_files=files)
+        traindata, testdata = local_data['train'], local_data['test']
+    else:
+        traindata = load_dataset('wikitext', 'wikitext-2-raw-v1', split='train')
+        testdata = load_dataset('wikitext', 'wikitext-2-raw-v1', split='test')
+
+    if 'text' not in traindata.column_names or 'text' not in testdata.column_names:
+        raise ValueError('WikiText2 train/test parquet must contain a text column')
 
     trainenc = tokenizer("\n\n".join(traindata['text']), return_tensors='pt')
     testenc = tokenizer("\n\n".join(testdata['text']), return_tensors='pt')

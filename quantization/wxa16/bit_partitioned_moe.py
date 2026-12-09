@@ -1104,7 +1104,8 @@ class WxA16BitPartitionedGroupMoE(nn.Module):
                 # 先触发 property 重建（from_metadata 路径下 _packed 为 None）
                 _ = w.gate_up_packed
                 _ = w.down_packed
-                w._build_group_first("both")
+                w._build_group_first(
+                    "both", offload_original_to_cpu=getattr(self, 'offload_original_weights', True))
             # gf 布局重建后 packed 字典内容变了，bit context 缓存需失效
             self._bit_ctx_cache = None
 

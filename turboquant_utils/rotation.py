@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import math
+import os
 from functools import lru_cache
 from typing import Tuple
 
@@ -32,16 +33,58 @@ import torch
 
 _ROTATION_CACHE: dict[Tuple[int, int], torch.Tensor] = {}
 _ROTATION_CACHE_DEV: dict[Tuple[int, int, str], torch.Tensor] = {}  # 按 device 缓存派生副本，避免每调用 .to(device) 重拷
-_MAX_CACHE_SIZE = 2048  # 最多缓存2048个旋转矩阵
+
+# 容量必须 >= 一次 forward 的工作集，否则 FIFO 淘汰 + 循环访问会让命中率趋近 0，
+# 每次 forward 都在 CPU 上重跑 torch.linalg.qr 并重新 H2D 拷贝。
+#
+# 用本仓库 OLMoE 2bpw checkpoint 的真实 expert_offsets 回放一次 forward
+# （analysis_opt/rot_cache_sim.py）：
+#     distinct BATCH keys / forward = 1362   (旧 cap 512  -> 命中率  3.9%)
+#     distinct BASE  keys / forward = 5153   (旧 cap 2048 -> 命中率 19.5%)
+#     => 每 forward 约 5153 次 128x128 CPU QR + 5153 次 H2D
+# down 方向 seed = base + expert_offset + group_offset，工作集随
+# 层 × bit × 专家 增长，所以 cap 必须按模型规模给足。
+# 稳态常驻：batch 缓存约 179 MB 显存 + 同量级 CPU 内存。
+#
+# 可用环境变量覆盖，便于做 E0 对照实验（旧值 2048 / 512）：
+#     DARTMOQ_ROT_CACHE_SIZE / DARTMOQ_ROT_BATCH_CACHE_SIZE
+_MAX_CACHE_SIZE = int(os.environ.get("DARTMOQ_ROT_CACHE_SIZE", 16384))
 
 # P4-7: batch 旋转矩阵缓存
 # 缓存键: (d, seed_base, num_groups, stride, device_str, dtype_str)
 # 缓存值: (num_groups, d, d) 的 batch 旋转矩阵
 _BATCH_ROTATION_CACHE: dict[Tuple, torch.Tensor] = {}
-_MAX_BATCH_CACHE_SIZE = 512
-# 注：down 方向 seed = base + expert_offset + group_offset，每 forward 工作集
-# ~1032 个 key（256 experts × 4 groups 等），128 不够会导致每 forward 抖动、
-# QR 反复重算。调到 2048 避免抖动，稳态后不再重算。CPU+GPU 各约 66MB 常驻。
+_MAX_BATCH_CACHE_SIZE = int(os.environ.get("DARTMOQ_ROT_BATCH_CACHE_SIZE", 4096))
+
+# 诊断计数器：默认零开销（只做 dict 自增），由 rotation_cache_stats() 读取。
+# 用途：一次 forward 后打印 miss 数，确认 QR 是否在热路径上被反复重算。
+ROTATION_CACHE_STATS = {
+    "base_hit": 0, "base_miss": 0,        # (d, seed) -> CPU QR
+    "dev_hit": 0, "dev_miss": 0,          # (d, seed, device) -> H2D 拷贝
+    "batch_hit": 0, "batch_miss": 0,      # (d, seed_base, G, ...) -> (G,d,d)
+    "base_evict": 0, "dev_evict": 0, "batch_evict": 0,
+}
+
+
+def rotation_cache_stats(reset: bool = False) -> dict:
+    """返回旋转矩阵缓存的命中/未命中统计。
+
+    稳态下 base_miss 应为 0。若 base_miss 随 forward 次数线性增长，
+    说明 _MAX_CACHE_SIZE 小于工作集，每次 forward 都在重跑 torch.linalg.qr。
+
+    Args:
+        reset: 读取后清零，便于按 forward 分段统计。
+    """
+    snapshot = dict(ROTATION_CACHE_STATS)
+    snapshot["base_size"] = len(_ROTATION_CACHE)
+    snapshot["dev_size"] = len(_ROTATION_CACHE_DEV)
+    snapshot["batch_size"] = len(_BATCH_ROTATION_CACHE)
+    snapshot["cap_base"] = _MAX_CACHE_SIZE
+    snapshot["cap_batch"] = _MAX_BATCH_CACHE_SIZE
+    if reset:
+        for k in ROTATION_CACHE_STATS:
+            ROTATION_CACHE_STATS[k] = 0
+    return snapshot
 
 # CUDA graph 捕获期钉住列表：capture 进行中查到的 GPU 旋转张量会被烤进图
 # （triton/bmm kernel 参数持有其指针）。两个缓存都是 FIFO 淘汰——del 掉
@@ -92,6 +135,7 @@ def generate_rotation_matrix(d: int, seed: int = 42, device: Optional[torch.devi
     # 算出的矩阵值完全一致，避免推理侧在 GPU 上重算 QR 导致反量化静默出错。
     base_key = (d, seed)
     if base_key not in _ROTATION_CACHE:
+        ROTATION_CACHE_STATS["base_miss"] += 1
         # 创建指定种子的随机数生成器
         gen = torch.Generator().manual_seed(seed)
         # 生成标准高斯随机矩阵
@@ -108,8 +152,11 @@ def generate_rotation_matrix(d: int, seed: int = 42, device: Optional[torch.devi
             # 简单的LRU：移除最早的项
             first_key = next(iter(_ROTATION_CACHE.keys()))
             del _ROTATION_CACHE[first_key]
+            ROTATION_CACHE_STATS["base_evict"] += 1
 
         _ROTATION_CACHE[base_key] = Q.cpu()
+    else:
+        ROTATION_CACHE_STATS["base_hit"] += 1
 
     base = _ROTATION_CACHE[base_key]
 
@@ -120,11 +167,14 @@ def generate_rotation_matrix(d: int, seed: int = 42, device: Optional[torch.devi
     # 后续调用直接返回，消除每前向的 CPU→GPU 重拷（实验 6 拆出的隐藏开销）。
     dev_key = (d, seed, str(device))
     if dev_key in _ROTATION_CACHE_DEV:
+        ROTATION_CACHE_STATS["dev_hit"] += 1
         return _pin_if_capturing(_ROTATION_CACHE_DEV[dev_key])
 
+    ROTATION_CACHE_STATS["dev_miss"] += 1
     if len(_ROTATION_CACHE_DEV) >= _MAX_CACHE_SIZE:
         first_key = next(iter(_ROTATION_CACHE_DEV.keys()))
         del _ROTATION_CACHE_DEV[first_key]
+        ROTATION_CACHE_STATS["dev_evict"] += 1
 
     Qd = base.to(device)
     _ROTATION_CACHE_DEV[dev_key] = Qd
@@ -171,8 +221,10 @@ def generate_batch_rotation_matrices(
 
     key = (d, seed_base, num_groups, stride, str(device), str(dtype))
     if key in _BATCH_ROTATION_CACHE:
+        ROTATION_CACHE_STATS["batch_hit"] += 1
         return _pin_if_capturing(_BATCH_ROTATION_CACHE[key])
 
+    ROTATION_CACHE_STATS["batch_miss"] += 1
     # 逐个生成并堆叠（复用 generate_rotation_matrix 的 L1 缓存）
     mats = []
     for i in range(num_groups):
@@ -183,6 +235,7 @@ def generate_batch_rotation_matrices(
     P_batch = torch.stack(mats, dim=0).contiguous()  # (num_groups, d, d)
 
     if len(_BATCH_ROTATION_CACHE) >= _MAX_BATCH_CACHE_SIZE:
+        ROTATION_CACHE_STATS["batch_evict"] += 1
         first_key = next(iter(_BATCH_ROTATION_CACHE.keys()))
         del _BATCH_ROTATION_CACHE[first_key]
 

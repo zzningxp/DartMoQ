@@ -94,8 +94,8 @@ def cmoe_ppl_eval_sequential(model, testloader, eval_set, args):
     all_target_ids = testenc[:, :nsamples * model.seqlen].clone().to(DEV)
 
     # Batch sizes - use smaller batch for memory constrained GPUs
-    batch_size_transformer = 32
-    batch_size_lm_head = 4
+    batch_size_transformer = getattr(args, 'eval_batch_size', None) or 32
+    batch_size_lm_head = getattr(args, 'lm_head_batch_size', 4)
 
     # Precompute embeddings for all samples and keep on CPU to save GPU memory!
     print("Processing embeddings and caching on CPU...")
@@ -317,7 +317,7 @@ def cmoe_ppl_eval(model, testloader, eval_set, args):
     # largest vocab (qwen3: 151936) even 16 needs ~31GB, so 8 is the safe
     # default. For large-batch benchmarking use --sequential-eval, where only
     # one layer is on GPU at a time and the batch can be 32.
-    batch_size_transformer = 8
+    batch_size_transformer = getattr(args, 'eval_batch_size', None) or 8
     for start_idx in range(0, nsamples, batch_size_transformer):
         end_idx = min(start_idx + batch_size_transformer, nsamples)
         if start_idx % (batch_size_transformer * 4) == 0:
@@ -690,9 +690,25 @@ if __name__ == '__main__':
         help='Inference quant mode when loading quantized checkpoint: wxa16 (fp16 act) '
              'or wxa8 (int8 act, same checkpoint).'
     )
+    parser.add_argument('--wikitext2-path', default=None,
+                        help='Local wikitext-2-raw-v1 parquet directory (no Hub lookup).')
+    parser.add_argument('--eval-datasets', nargs='+', choices=['wikitext2', 'c4'],
+                        default=['wikitext2', 'c4'])
+    parser.add_argument('--eval-batch-size', type=int, default=None,
+                        help='Transformer batch size (default: 32 sequential / 8 resident).')
+    parser.add_argument('--lm-head-batch-size', type=int, default=4,
+                        help='LM-head batch size for sequential evaluation.')
+    parser.add_argument('--results-json', default=None,
+                        help='Save synchronized per-dataset timings and PPL to a JSON file.')
 
 
     args = parser.parse_args()
+    if args.eval_batch_size is not None and args.eval_batch_size < 1:
+        parser.error('--eval-batch-size must be positive')
+    if args.lm_head_batch_size < 1 or args.val_samples < 1:
+        parser.error('--lm-head-batch-size and --val-samples must be positive')
+    if args.wikitext2_path:
+        os.environ['DARTMOQ_WIKITEXT2_DIR'] = os.path.abspath(args.wikitext2_path)
 
     print("", args.model)
 
@@ -713,7 +729,7 @@ if __name__ == '__main__':
         print(f"Inference quant mode: {args.inference_quant_mode}")
     else:
         print(f"Model: {args.model}")
-    print("Datasets: wikitext2, c4")
+    print(f"Datasets: {', '.join(args.eval_datasets)}")
     print(f"Sequential eval: {args.sequential_eval}")
     print(f"Standby CPU: {args.standby_cpu}")
     print(f"Current time: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime())}")
@@ -747,7 +763,8 @@ if __name__ == '__main__':
         # print(model)
         # print(model.config)
         ppl = []
-        datasets = ['wikitext2', 'c4']
+        datasets = args.eval_datasets
+        evaluation_results = []
         for dataset in datasets:
             dataloader, testloader = get_loaders(
                 dataset, nsamples=args.val_samples, seed=args.seed, tokenizer=tokenizer, seqlen=model.seqlen
@@ -755,8 +772,36 @@ if __name__ == '__main__':
 
             print(dataset)
             eval_set = dataset
+            torch.cuda.synchronize(DEV)
+            tick_eval = time.perf_counter()
             ppl_i = cmoe_ppl_eval(model, testloader, eval_set, args)
+            torch.cuda.synchronize(DEV)
+            elapsed = time.perf_counter() - tick_eval
+            sequences = testloader.input_ids.shape[1] // model.seqlen
+            evaluation_results.append({
+                'dataset': dataset, 'ppl': ppl_i, 'seconds': elapsed,
+                'sequences': sequences, 'tokens': sequences * model.seqlen,
+            })
             ppl.append(f"{dataset}: {ppl_i}")
+
+        if args.results_json:
+            import json
+            from pathlib import Path
+            sequential = args.sequential_eval or args.standby_cpu
+            report = {
+                'model_path': os.path.abspath(args.model) if args.model else None,
+                'checkpoint': args.load_quantized,
+                'mode': args.inference_quant_mode if args.load_quantized else 'original',
+                'datasets': datasets, 'seqlen': model.seqlen, 'seed': args.seed,
+                'eval_batch_size': args.eval_batch_size or (32 if sequential else 8),
+                'lm_head_batch_size': args.lm_head_batch_size,
+                'sequential': sequential, 'evaluations': evaluation_results,
+                'timing_scope': 'PPL evaluation including CPU/GPU transfers, excluding model/data loading',
+            }
+            result_path = Path(args.results_json)
+            result_path.parent.mkdir(parents=True, exist_ok=True)
+            result_path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+            print(f"Saved evaluation report: {result_path}")
 
     if args.eval_zero:
         print("Loading model: ", (args.model or "").lower())
