@@ -549,7 +549,15 @@ def _patch_legacy_rope_scaling(config):
     {'rope_type': 'default', 'rope_theta': ...}（dsv1 原始 config 即 None，
     1102 bench 实测 KeyError: 'type'）。还原 4.x 语义：default 物化值置回
     None；真有 scaling（rope_type != 'default'）的补 "type" 键供老代码读取。
+
+    仅适用于 remote-code config。5.20 起 rope_scaling 是 rope_parameters 的
+    property 别名，置 None 会连带清空 rope_parameters，而原生 modeling
+    （olmoe/qwen3 的 RotaryEmbedding）直接读
+    config.rope_parameters["rope_type"]，会 NoneType 下标崩溃——原生
+    config 必须跳过本补丁。
     """
+    if type(config).__module__.startswith("transformers."):
+        return config
     rs = getattr(config, "rope_scaling", None)
     if not isinstance(rs, dict):
         return config
