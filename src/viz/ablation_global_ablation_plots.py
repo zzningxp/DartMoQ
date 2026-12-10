@@ -63,7 +63,7 @@ class GlobalAblationVisualizer:
         self._setup_plot_style()
 
         if save_dir is None:
-            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plot", "global_ablation")
+            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plot", "global_ablation")
         os.makedirs(save_dir, exist_ok=True)
 
         df_dp0 = df_comparison[df_comparison['config_global'] == 'dp+0cps'].copy()

@@ -67,7 +67,7 @@ class RankModeAblationVisualizer:
         self._setup_plot_style()
 
         if save_dir is None:
-            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plot", "ablation_rank_mode")
+            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plot", "ablation_rank_mode")
         os.makedirs(save_dir, exist_ok=True)
 
         models = sorted(list(set(df['model'])))
@@ -184,7 +184,7 @@ class RankModeAblationVisualizer:
         self._setup_plot_style()
 
         if save_dir is None:
-            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plot", "ablation_rank_mode")
+            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plot", "ablation_rank_mode")
         os.makedirs(save_dir, exist_ok=True)
 
         models = sorted(list(set(df['model'])))

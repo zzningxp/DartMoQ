@@ -93,7 +93,7 @@ class AblationVisualizer:
         })
 
         if save_dir is None:
-            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plot", "ablation_bpw_slices")
+            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plot", "ablation_bpw_slices")
         os.makedirs(save_dir, exist_ok=True)
 
         fig, ax = plt.subplots(1, 1, figsize=(14, 4.5))

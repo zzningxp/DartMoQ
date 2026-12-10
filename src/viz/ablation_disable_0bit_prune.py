@@ -62,7 +62,7 @@ class ZeroBitPruneAblationVisualizer:
         self._setup_plot_style()
 
         if save_dir is None:
-            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plot", "ablation_0bit_prune")
+            save_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plot", "ablation_0bit_prune")
         os.makedirs(save_dir, exist_ok=True)
 
         # 提取bpw信息
