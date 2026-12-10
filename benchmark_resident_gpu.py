@@ -163,6 +163,7 @@ def run_benchmark(args, report):
         model, tokenizer = load_quantized_model(
             args.model, args.quantized_dir, standby_cpu=False, seqlen=args.seqlen,
             inference_quant_mode=args.mode, attn_implementation=args.attn_implementation,
+            exec_variant=args.variant,
             trust_remote_code=trust_remote,
         )
     model.eval()
@@ -317,6 +318,9 @@ def main():
     run.add_argument("--warmup-runs", type=int, default=1)
     run.add_argument("--repeats", type=int, default=3)
     run.add_argument("--seed", type=int, default=42)
+    run.add_argument("--variant", choices=("legacy", "hot", "fusion", "down-store", "fusion-down-store"),
+                     default="legacy", help="exec path: legacy = repo default (author); "
+                     "others = student execution chain (env DARTMOQ_EXEC_VARIANT also honored at load)")
     run.add_argument("--attn-implementation", choices=("sdpa", "eager"), default="sdpa")
     run.add_argument("--trust-remote-code", choices=("auto", "true", "false"), default="auto",
                      help="auto: native modeling when transformers supports the model_type, "
@@ -349,7 +353,7 @@ def main():
         "schema_version": 1, "status": "error", "execution_mode": "resident_gpu_forward",
         "model_path": str(Path(args.model).resolve()),
         "checkpoint": str(Path(args.quantized_dir).resolve()) if args.mode != "original" else None,
-        "mode": args.mode, "batch_size": args.batch_size, "samples": args.samples,
+        "mode": args.mode, "variant": args.variant, "batch_size": args.batch_size, "samples": args.samples,
         "batches_per_round": args.samples // args.batch_size,
         "tokens_per_round": args.samples * args.seqlen,
         "seqlen": args.seqlen, "warmup_runs": args.warmup_runs, "repeats": args.repeats,

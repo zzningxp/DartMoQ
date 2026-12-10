@@ -608,7 +608,8 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
                          standby_cpu: bool = False, seqlen: int = 2048,
                          inference_quant_mode: str = "wxa16",
                          trust_remote_code: bool = True,
-                         attn_implementation: str = None):
+                         attn_implementation: str = None,
+                         exec_variant: str = None):
     """Load a quantized checkpoint, skipping calibration and in-place quantization.
 
     Args:
@@ -623,6 +624,10 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
         inference_quant_mode: "wxa16" (default) or "wxa8". wxa8 switches the
             MoE to the INT8-activation path in place after restore (the
             checkpoint itself is unchanged)
+        exec_variant: 执行路径选择（学生执行优化链）。'legacy'（默认，作者路径）
+            / 'hot' / 'fusion' / 'down-store' / 'fusion-down-store'；None 时读
+            环境变量 DARTMOQ_EXEC_VARIANT。进程内替换，句柄挂在
+            model._exec_variant_handle，model.exec_variant 记录当前值。
         trust_remote_code: use the checkpoint's custom modeling files. Pass
             False to force transformers' native modeling — dsv2 graph decode
             needs this (the old custom modeling_deepseek is incompatible with
@@ -698,6 +703,12 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
         convert_model_to_wxa8(model)
     elif inference_quant_mode != "wxa16":
         raise ValueError(f"unknown inference_quant_mode: {inference_quant_mode}")
+
+    # 执行路径开关（学生执行优化链；legacy = 作者路径，行为不变）
+    from optimization_suite.exec_variant import apply_exec_variant
+    exec_handle = apply_exec_variant(model, exec_variant)
+    model.exec_variant = exec_handle.name
+    model._exec_variant_handle = exec_handle
 
     del sd
     gc.collect()
