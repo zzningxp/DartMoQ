@@ -21,10 +21,49 @@ gate_up 和 down 用的是不同的旋转（down 的 seed 还带 expert 偏移�
 from __future__ import annotations
 
 import math
+import json
+import os
+from pathlib import Path
 
 import torch
 import triton
 import triton.language as tl
+
+from wxa8_tuning_config import TuningProfile, file_sha256
+
+_TUNING_PATH = os.environ.get("DARTMOQ_WXA8_TUNING")
+_TUNING_PROFILES = {}
+
+
+def tuning_environment(device):
+    """Profiles are specific to the GPU, software stack, and this kernel source."""
+    return {
+        "gpu_name": torch.cuda.get_device_name(device),
+        "capability": list(torch.cuda.get_device_capability(device)),
+        "torch_version": str(torch.__version__), "cuda_version": torch.version.cuda,
+        "triton_version": triton.__version__, "kernel_sha256": file_sha256(__file__),
+    }
+
+
+def describe_launch(x_i8, x_scale, indices, norms, group_size, bit_width, direction, identity_cb):
+    return {
+        "direction": direction, "bit_width": int(bit_width), "N": int(indices.shape[1]),
+        "K": int(x_i8.shape[1]), "group_size": int(group_size),
+        "indices_stride": int(indices.stride(0)), "norms_stride": int(norms.stride(0)),
+        "scale_stride": int(x_scale.stride(0)), "scale_dtype": str(x_scale.dtype),
+        "norms_dtype": str(norms.dtype), "identity_cb": bool(identity_cb),
+    }
+
+
+def _offline_config(x_i8, x_scale, indices, norms, group_size, bit_width, direction, identity_cb):
+    device = x_i8.device
+    if device not in _TUNING_PROFILES:
+        data = json.loads(Path(_TUNING_PATH).read_text(encoding="utf-8"))
+        profile = TuningProfile(data, tuning_environment(device))
+        _TUNING_PROFILES[device] = profile
+        print(f"WxA8 offline profile: {_TUNING_PATH} ({len(profile.entries)} entries)", flush=True)
+    shape = describe_launch(x_i8, x_scale, indices, norms, group_size, bit_width, direction, identity_cb)
+    return _TUNING_PROFILES[device].lookup(shape, x_i8.shape[0])
 
 
 # ===========================================================================
@@ -273,9 +312,10 @@ def _wxa8_gate_up_silu_kernel_gf(
 # gate_up 沿用 WxA16 的 (64,128,32,w4,s4) 只有 1.24x，
 # 换成 (256,32,128,w4,s2) 是 1.56x。
 #
-# 调优脚本: test/test_wxa8_tune.py（RTX 5090 / group_size=128 / gf 布局，
+# 历史调优脚本: test/test_wxa8_tune.py（RTX 5090 / group_size=128 / gf 布局，
 #           212s 全扫，搜索空间 BB∈{64,128,256} × BN∈{32,64,128} ×
 #           BK∈{32,64,128} × warps∈{4,8} × stages∈{2,3,4}）
+# 当前仓库的 3090 搜索入口: tune_wxa8.py / run_wxa8_tune_dartmoq.sh。
 #
 # 规律（与 WxA16 的最优点明显不同，值得记一笔）:
 #   - BLOCK_K=128 全场景最优（= group_size，内层循环只跑一次）
@@ -937,6 +977,10 @@ def _launch(x_i8, x_scale, indices_slice, cb_i8, norms_slice,
     B = x_i8.shape[0]
     N = indices_slice.shape[1]
     K_total = x_i8.shape[1]
+
+    if cfg is None and _TUNING_PATH:
+        cfg = _offline_config(x_i8, x_scale, indices_slice, norms_slice,
+                              group_size, bit_width, direction, identity_cb)
 
     out = torch.empty(B, N, dtype=torch.float16, device=x_i8.device)
 

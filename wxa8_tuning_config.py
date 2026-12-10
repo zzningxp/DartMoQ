@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import os
 from pathlib import Path
 
 SCHEMA_VERSION = 1
@@ -79,8 +80,15 @@ def make_cases(observations, key_function=shape_key):
 
 
 def check_environment(saved, current):
+    fields = ENV_FIELDS
+    if os.environ.get("DARTMOQ_TUNING_ALLOW_KERNEL_DIFF") == "1":
+        # Opt-in for cross-tree experiments: the eager launch path is the same
+        # code, only the file hash differs (e.g. a tree that additionally
+        # carries unrelated graph/static-dispatch kernels). GPU and software
+        # stack must still match exactly.
+        fields = tuple(k for k in ENV_FIELDS if k != "kernel_sha256")
     mismatches = [f"{k}: saved={saved.get(k)!r}, current={current.get(k)!r}"
-                  for k in ENV_FIELDS if saved.get(k) != current.get(k)]
+                  for k in fields if saved.get(k) != current.get(k)]
     if mismatches:
         raise ValueError("Tuning environment mismatch; rerun tuning. " + "; ".join(mismatches))
 

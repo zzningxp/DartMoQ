@@ -21,6 +21,7 @@ from collections import Counter
 from dartmoq_hybridmoe import DartMoQHybridWrapper
 from dartmoq_hybridmoe import restructure_hybrid_qscheme
 from quantization.common.adapters import detect_conventions, mlp_returns_tuple
+from quantization.common.configuration import subexpert_config
 
 INTERMEDIATE_RESULT_DIR = "intermediate_result"
 
@@ -29,11 +30,36 @@ INTERMEDIATE_RESULT_DIR = "intermediate_result"
 # never enters a packed bucket)
 PACKED_SUPPORTED_BITS = {0, 1, 2, 4}
 
+
+def _original_intermediate_size(layer, model) -> int:
+    """单个专家的原始中间维度。
+
+    transformers 4.x: experts 是 ModuleList，可 experts[0].gate_proj.weight.shape[0]。
+    transformers 5.x: 专家融合为 OlmoeExperts.gate_up_proj
+    [num_experts, 2*intermediate, hidden]，不可下标，需按张量形状或 config 推出。
+    """
+    experts = layer.mlp.experts
+    try:
+        return int(experts[0].gate_proj.weight.shape[0])
+    except (TypeError, KeyError, IndexError, AttributeError):
+        pass
+    gate_up = getattr(experts, "gate_up_proj", None)
+    if gate_up is not None and getattr(gate_up, "dim", lambda: 0)() == 3:
+        return int(gate_up.shape[1] // 2)
+    cfg = model.config
+    for name in ("moe_intermediate_size", "intermediate_size"):
+        value = getattr(cfg, name, None)
+        if value:
+            return int(value)
+    raise ValueError(f"cannot determine expert intermediate size for {type(experts).__name__}")
+
+
 @torch.no_grad()
 def reconstruct_moe_from_existing(model, layer, layer_idx, inps,
                                   n_experts, n_activated, slice_expert_num,
                                   ori_activated, device, qscheme,
                                   use_hybrid_moe, global_mode, quantmode, args):
+    original_intermediate_size = _original_intermediate_size(layer, model)
     if global_mode:
         cache_dir = os.path.join(INTERMEDIATE_RESULT_DIR, "expert_activate", model.model_id)
         cache_path = os.path.join(cache_dir, f"{model.model_id}_L{layer_idx}.pt")
@@ -428,8 +454,7 @@ def reconstruct_moe_from_existing(model, layer, layer_idx, inps,
                 # print(bit, indices)
                 # if expert_idx < 2:
                 #     print(f"layer {layer_idx} expert {expert_idx} bit={bit} n_neurons={n_neurons}, indices[:5]={indices[:5]} {indices[-5:]}")
-                new_config = model.config
-                new_config.intermediate_size = n_neurons
+                new_config = subexpert_config(model.config, n_neurons)
                 expert_mlp = expert.__class__(new_config).to(device)
 
                 with torch.no_grad():
@@ -457,8 +482,7 @@ def reconstruct_moe_from_existing(model, layer, layer_idx, inps,
                 n_neurons = len(group_indices)
                 # if expert_idx < 2:
                 #     print(f"layer {layer_idx} expert {expert_idx} slice {ii} n_neurons={n_neurons}, group_indices={group_indices[:5]} {group_indices[-5:]}")
-                new_config = model.config
-                new_config.intermediate_size = n_neurons
+                new_config = subexpert_config(model.config, n_neurons)
                 expert_mlp = expert.__class__(new_config).to(device)
                 
                 with torch.no_grad():
@@ -535,12 +559,7 @@ def reconstruct_moe_from_existing(model, layer, layer_idx, inps,
                  or getattr(layer.mlp, 'num_experts_per_tok', None)
                  or model.config.num_experts_per_tok)
         hidden_size = model.config.hidden_size
-        if hasattr(model.config, 'moe_intermediate_size'):
-            intermediate_size = model.config.moe_intermediate_size
-        elif hasattr(model.config, 'intermediate_size'):
-            intermediate_size = model.config.intermediate_size
-        else:
-            intermediate_size = layer.mlp.experts[0].gate_proj.weight.shape[0]
+        intermediate_size = original_intermediate_size
         layer_metadata = {
             'layer_idx': layer_idx,
             'expert_bit_indices': layer_expert_bit_indices,

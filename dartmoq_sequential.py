@@ -485,7 +485,7 @@ def run_wiki_c4_ppl(model, tokenizer, args):
 
     tick_ppl_start = time.time()
     pre_ppl = []
-    datasets = ['wikitext2', 'c4']
+    datasets = getattr(args, 'eval_datasets', ['wikitext2', 'c4'])
     for dataset in datasets:
         dataloader, testloader = get_loaders(
             dataset, seed=args.seed, tokenizer=tokenizer, seqlen=model.seqlen

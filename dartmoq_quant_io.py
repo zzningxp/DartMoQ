@@ -549,7 +549,15 @@ def _patch_legacy_rope_scaling(config):
     {'rope_type': 'default', 'rope_theta': ...}（dsv1 原始 config 即 None，
     1102 bench 实测 KeyError: 'type'）。还原 4.x 语义：default 物化值置回
     None；真有 scaling（rope_type != 'default'）的补 "type" 键供老代码读取。
+
+    仅适用于 remote-code config。5.20 起 rope_scaling 是 rope_parameters 的
+    property 别名，置 None 会连带清空 rope_parameters，而原生 modeling
+    （olmoe/qwen3 的 RotaryEmbedding）直接读
+    config.rope_parameters["rope_type"]，会 NoneType 下标崩溃——原生
+    config 必须跳过本补丁。
     """
+    if type(config).__module__.startswith("transformers."):
+        return config
     rs = getattr(config, "rope_scaling", None)
     if not isinstance(rs, dict):
         return config
@@ -660,7 +668,6 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
         # 老 remote modeling 的 rope_scaling 兼容（见 _patch_legacy_rope_scaling），
         # 原生 modeling 不动（dsv2/qwen3/olmoe 已实测通过物化 dict 路径）
         _patch_legacy_rope_scaling(config)
-    # harness 前置改动（非性能优化）：benchmark 需要透传 attention 后端
     attention_kwargs = {"attn_implementation": attn_implementation} if attn_implementation else {}
     model = AutoModelForCausalLM.from_pretrained(
         base_model_path,
@@ -703,8 +710,8 @@ def load_quantized_model(base_model_path: str = None, quant_dir: str = None,
     if not standby_cpu:
         print(f"Moving quantized model to {DEV}...")
         model.to(DEV)
-        # harness 前置改动（非性能优化）：meta 骨架搬到 GPU 后同步 placement 元数据，
-        # 供 benchmark 的 assert_gpu_residency 检查
+        # The skeleton was built on meta; keep HF's placement metadata in
+        # agreement with the actual tensors after complete GPU materialization.
         model.hf_device_map = {"": str(DEV)}
         if torch.cuda.is_available():
             torch.cuda.empty_cache()

@@ -31,12 +31,64 @@ from __future__ import annotations
 
 import time
 import math
+import json
+import os
+from pathlib import Path
 
 import torch
 import triton
 import triton.language as tl
 
 from .rotation import generate_rotation_matrix, batch_rotate_input
+
+from wxa16_tuning_config import TuningProfile
+from wxa8_tuning_config import file_sha256
+
+_TUNING_PATH = os.environ.get("DARTMOQ_WXA16_TUNING")
+_TUNING_PROFILES = {}
+_TUNING_OBSERVER = None
+
+
+def tuning_environment(device):
+    return {
+        "gpu_name": torch.cuda.get_device_name(device),
+        "capability": list(torch.cuda.get_device_capability(device)),
+        "torch_version": str(torch.__version__), "cuda_version": torch.version.cuda,
+        "triton_version": triton.__version__, "kernel_sha256": file_sha256(__file__),
+    }
+
+
+def describe_wxa16_launch(x, indices, cb, norms, group_size, bit_width, layout, direction,
+                          packed_col_start=0, norms_group_start=0,
+                          packed_k_stride=None, norms_col_stride=None):
+    if layout == "group_first":
+        n, index_stride, norm_stride = indices.shape[1], indices.stride(0), norms.stride(0)
+    else:
+        n = indices.shape[0]
+        index_stride = indices.shape[1] if packed_k_stride is None else packed_k_stride
+        norm_stride = (1 if layout == "single" else norms.shape[1]) if norms_col_stride is None else norms_col_stride
+    return {
+        "layout": layout, "direction": "linear" if layout == "row_major" and direction == "gate_up" else direction,
+        "bit_width": int(bit_width), "N": int(n), "K": int(x.shape[1]), "group_size": int(group_size),
+        "indices_stride": int(index_stride), "norms_stride": int(norm_stride),
+        "packed_col_start": int(packed_col_start), "norms_group_start": int(norms_group_start),
+        "activation_dtype": str(x.dtype), "codebook_dtype": str(cb.dtype), "norms_dtype": str(norms.dtype),
+    }
+
+
+def _wxa16_tuned_config(x, indices, cb, norms, group_size, bit_width, layout, direction, **offsets):
+    shape = describe_wxa16_launch(x, indices, cb, norms, group_size, bit_width, layout, direction, **offsets)
+    if _TUNING_OBSERVER is not None:
+        _TUNING_OBSERVER(shape, int(x.shape[0]))
+    if not _TUNING_PATH:
+        return None
+    device = x.device
+    if device not in _TUNING_PROFILES:
+        data = json.loads(Path(_TUNING_PATH).read_text(encoding="utf-8"))
+        profile = TuningProfile(data, tuning_environment(device))
+        _TUNING_PROFILES[device] = profile
+        print(f"WxA16 offline profile: {_TUNING_PATH} ({len(profile.entries)} entries)", flush=True)
+    return _TUNING_PROFILES[device].lookup(shape, x.shape[0])
 
 
 @triton.jit
@@ -165,16 +217,22 @@ def triton_fused_matmul(
     # 输出为 fp16（kernel 内部链路全 fp16）
     output = torch.empty(B, N, dtype=torch.float16, device=x_rot.device)
 
-    grid = (
-        triton.cdiv(B, 16),
-        triton.cdiv(N, 64),
-    )
+    cfg = None
+    if _TUNING_PATH or _TUNING_OBSERVER is not None:
+        cfg = _wxa16_tuned_config(x_rot, indices_packed, codebook, norms_scaled, K,
+                                  bit_width, "single", "single", packed_col_start=col_start)
+    # Preserve Triton's original default launch options when no override exists.
+    options = {} if cfg is None else dict(BLOCK_B=cfg[0], BLOCK_N=cfg[1], BLOCK_K=cfg[2],
+                                         num_warps=cfg[3], num_stages=cfg[4])
+    bb, bn = (16, 64) if cfg is None else cfg[:2]
+    grid = (triton.cdiv(B, bb), triton.cdiv(N, bn))
 
     _turboquant_fused_matmul_kernel_nbit[grid](
         x_rot, indices_packed, codebook, norms_scaled, output,
         B, N, K, PACKED_K, col_start,
         N_LEVELS=codebook.shape[0],
         BIT_WIDTH=bit_width,
+        **options,
     )
 
     # 输出转回原 dtype（如 bf16）
@@ -576,6 +634,14 @@ def _triton_fused_matmul_grouped_fused(
 
     BLOCK_B, BLOCK_N, BLOCK_K, num_warps, num_stages = _get_fused_grouped_config(
         bit_width, direction=direction, B=B)
+
+    if _TUNING_PATH or _TUNING_OBSERVER is not None:
+        cfg = _wxa16_tuned_config(x_rot_concat, indices_packed, codebook, norms_scaled,
+                                  group_size, bit_width, "row_major", direction,
+                                  packed_col_start=packed_col_start, norms_group_start=norms_group_start,
+                                  packed_k_stride=packed_k_stride, norms_col_stride=norms_col_stride)
+        if cfg is not None:
+            BLOCK_B, BLOCK_N, BLOCK_K, num_warps, num_stages = cfg
 
     grid = (triton.cdiv(B, BLOCK_B), triton.cdiv(N, BLOCK_N))
 
@@ -1019,6 +1085,12 @@ def _triton_fused_matmul_grouped_gf(
 
     BLOCK_B, BLOCK_N, BLOCK_K, num_warps, num_stages = _get_fused_grouped_config(
         bit_width, direction=direction, B=B)
+
+    if _TUNING_PATH or _TUNING_OBSERVER is not None:
+        cfg = _wxa16_tuned_config(x_rot_concat, indices_packed_gf, codebook, norms_gf,
+                                  group_size, bit_width, "group_first", direction)
+        if cfg is not None:
+            BLOCK_B, BLOCK_N, BLOCK_K, num_warps, num_stages = cfg
 
     grid = (triton.cdiv(B, BLOCK_B), triton.cdiv(N, BLOCK_N))
 
