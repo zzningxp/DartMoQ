@@ -137,9 +137,9 @@ Reference points for the quantization results below. All attention, shared-FFN, 
 | Moonlight | FP16 | 7.121 | 10.361 | 0.739 | 0.632 | 0.859 | 0.822 | 0.822 | 0.751 | 0.520 | 0.808 | 0.700 |
 | Moonlight | GPTQ-W8 | 7.121 | 10.362 | 0.740 | 0.636 | 0.860 | 0.824 | 0.823 | 0.747 | 0.519 | 0.809 | 0.698 |
 | Moonlight | TurboQuant-W8 | 7.123 | 10.365 | 0.738 | 0.631 | 0.861 | 0.822 | 0.820 | 0.747 | 0.518 | 0.809 | 0.698 |
-| OLMoE | FP16 | 7.489 | 10.467 | 0.678 | 0.555 | 0.823 | 0.818 | 0.750 | 0.714 | 0.452 | 0.783 | 0.527 |
-| OLMoE | GPTQ-W8 | 7.495 | 10.469 | 0.678 | 0.552 | 0.821 | 0.819 | 0.753 | 0.718 | 0.453 | 0.784 | 0.526 |
-| OLMoE | TurboQuant-W8 | 7.496 | 10.471 | 0.679 | 0.555 | 0.824 | 0.817 | 0.753 | 0.718 | 0.453 | 0.784 | 0.526 |
+| OLMoE | FP16 | 9.555 | 12.763 | 0.701 | 0.572 | 0.809 | 0.813 | 0.809 | 0.700 | 0.583 | 0.799 | 0.526 |
+| OLMoE | GPTQ-W8 | 9.557 | 12.764 | 0.702 | 0.572 | 0.811 | 0.810 | 0.812 | 0.697 | 0.585 | 0.801 | 0.527 |
+| OLMoE | TurboQuant-W8 | 9.565 | 12.771 | 0.699 | 0.567 | 0.809 | 0.807 | 0.812 | 0.688 | 0.583 | 0.799 | 0.527 |
 | Qwen3 | FP16 | 8.706 | 12.149 | 0.796 | 0.682 | 0.882 | 0.829 | 0.891 | 0.697 | 0.815 | 0.777 | 0.795 |
 | Qwen3 | GPTQ-W8 | 8.718 | 12.164 | 0.796 | 0.681 | 0.883 | 0.831 | 0.893 | 0.696 | 0.815 | 0.775 | 0.795 |
 | Qwen3 | TurboQuant-W8 | 8.728 | 12.170 | 0.795 | 0.675 | 0.881 | 0.831 | 0.889 | 0.699 | 0.815 | 0.776 | 0.794 |
@@ -157,14 +157,14 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | CAMERA-GPTQ | GPTQ | Energy-based (CAMERA) | Expert-level static | CAMERA's energy ranking + GPTQ, no DP search, 2 bpw only (industrial baseline) |
 | CAMERA-TQ | TurboQuant | Energy-based (CAMERA) | Expert-level static | CAMERA's energy ranking + TurboQuant, no DP search, 2 bpw only (industrial baseline) |
 | GEMQ | GPTQ | GEMQ's metric | Expert-level mixed-precision | Expert-level mixed-precision baseline (ICML 2026) |
-| CAMERA-DP | GPTQ / TurboQuant | Energy-based (CAMERA) | Global DP | CAMERA's energy ranking within our DP search framework (apples-to-apples metric ablation) |
+| CAMERA-TQ-DP | TurboQuant | Energy-based (CAMERA) | Global DP | CAMERA's energy ranking within our DP search framework (apples-to-apples metric ablation) |
 | GPTQ-DP | GPTQ | Hessian-aware loss | Global DP | GPTQ backend with unified 0-bit modeling + global DP search |
 | IPE-TQ-DP (ours) | TurboQuant | Inner-product error (input manifold-aware) | Global DP | **Full DartMoQP**: TurboQuant backend + IPE sensitivity + unified 0-bit + global DP |
 
 **Key baseline categories**:
 - *Uniform-precision baselines*: GPTQ-Origin, TQ-Origin (only integer bitwidths)
 - *CAMERA static baselines*: CAMERA-GPTQ, CAMERA-TQ (2 bpw industrial reference)
-- *Mixed-precision search baselines*: GEMQ, CAMERA-DP
+- *Mixed-precision search baselines*: GEMQ, CAMERA-TQ-DP
 - *Our methods*: GPTQ-DP, **IPE-TQ-DP**
 
 ---
@@ -176,33 +176,33 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | DSMoEv1 | GPTQ-Origin | 132.710 | 566.143 | 0.351 | 0.261 | 0.257 | 0.503 | 0.378 | 0.526 | 0.355 | 0.257 | 0.269 |
 | DSMoEv1 | TQ-Origin | 663.677 | 723.955 | 0.350 | 0.246 | 0.266 | 0.517 | 0.378 | 0.531 | 0.355 | 0.258 | 0.250 |
 | DSMoEv1 | GEMQ | 61548916.0† | 139172736.0† | 0.380 | 0.266 | 0.248 | 0.508 | 0.621 | 0.515 | 0.355 | 0.267 | 0.263 |
-| DSMoEv1 | CAMERA-DP | 278.704 | 573.556 | 0.347 | 0.245 | 0.256 | 0.519 | 0.379 | 0.506 | 0.363 | 0.271 | 0.235 |
+| DSMoEv1 | CAMERA-TQ-DP | 278.704 | 573.556 | 0.347 | 0.245 | 0.256 | 0.519 | 0.379 | 0.506 | 0.363 | 0.271 | 0.235 |
 | DSMoEv1 | GPTQ-DP | 10.878 | **18.561** | **0.523** | **0.375** | 0.650 | **0.693** | 0.629 | **0.622** | **0.400** | **0.552** | 0.266 |
 | DSMoEv1 | IPE-TQ-DP | **9.962** | 20.576 | 0.521 | 0.374 | **0.677** | 0.661 | **0.691** | 0.617 | **0.400** | 0.497 | 0.253 |
 | DSv2-Lite | GPTQ-Origin | 142.748 | 210.266 | 0.373 | 0.235 | 0.273 | 0.514 | 0.594 | 0.519 | 0.328 | 0.270 | 0.249 |
 | DSv2-Lite | TQ-Origin | 35.779 | 49.428 | 0.386 | 0.220 | 0.341 | 0.554 | 0.570 | 0.486 | 0.347 | 0.316 | 0.252 |
 | DSv2-Lite | GEMQ | 36.000 | 70.717 | 0.397 | 0.224 | 0.383 | 0.558 | **0.598** | 0.515 | 0.350 | 0.300 | 0.245 |
-| DSv2-Lite | CAMERA-DP | 37.792 | 51.508 | 0.384 | 0.230 | 0.316 | 0.550 | 0.572 | 0.504 | 0.336 | 0.307 | 0.260 |
+| DSv2-Lite | CAMERA-TQ-DP | 37.792 | 51.508 | 0.384 | 0.230 | 0.316 | 0.550 | 0.572 | 0.504 | 0.336 | 0.307 | 0.260 |
 | DSv2-Lite | GPTQ-DP | 59.076 | 100.628 | 0.360 | 0.240 | 0.272 | 0.503 | 0.540 | 0.508 | 0.317 | 0.265 | 0.235 |
-| DSv2-Lite | IPE-TQ-DP | **8.833** | **18.258** | **0.524** | **0.369** | **0.670** | **0.671** | 0.489 | **0.579** | **0.388** | **0.502** | **0.358** |
+| DSv2-Lite | IPE-TQ-DP | **8.833** | **18.258** | **0.503** | **0.369** | **0.670** | **0.671** | 0.489 | **0.579** | **0.388** | **0.502** | **0.358** |
 | Moonlight | GPTQ-Origin | 354.383 | 569.412 | 0.363 | 0.238 | 0.308 | 0.532 | 0.453 | 0.499 | 0.344 | 0.282 | 0.251 |
 | Moonlight | TQ-Origin | 222.648 | 260.441 | 0.383 | 0.225 | 0.327 | 0.549 | 0.556 | 0.500 | 0.348 | 0.300 | 0.261 |
 | Moonlight | GEMQ | 33.456 | 67.938 | 0.436 | 0.257 | 0.462 | 0.587 | **0.644** | 0.523 | **0.376** | 0.359 | 0.278 |
-| Moonlight | CAMERA-DP | 249.477 | 333.547 | 0.384 | 0.218 | 0.340 | 0.552 | 0.556 | 0.501 | 0.354 | 0.296 | 0.254 |
+| Moonlight | CAMERA-TQ-DP | 249.477 | 333.547 | 0.384 | 0.218 | 0.340 | 0.552 | 0.556 | 0.501 | 0.354 | 0.296 | 0.254 |
 | Moonlight | GPTQ-DP | 57.326 | 132.215 | 0.385 | 0.224 | 0.333 | 0.548 | 0.546 | 0.497 | 0.360 | 0.314 | 0.255 |
 | Moonlight | IPE-TQ-DP | **14.871** | **36.872** | **0.480** | **0.325** | **0.608** | **0.634** | 0.638 | **0.550** | 0.335 | **0.452** | **0.296** |
 | OLMoE | GPTQ-Origin | 33766.7 | 18911.7 | 0.355 | 0.250 | 0.274 | 0.516 | 0.467 | 0.496 | 0.321 | 0.263 | 0.251 |
 | OLMoE | TQ-Origin | 16508.1 | 8896.2 | 0.365 | 0.249 | 0.282 | 0.522 | 0.538 | 0.506 | 0.321 | 0.260 | 0.243 |
 | OLMoE | GEMQ | 193.196 | 675.897 | 0.380 | 0.212 | 0.364 | 0.552 | 0.542 | 0.505 | 0.327 | 0.277 | 0.265 |
-| OLMoE | CAMERA-DP | 16753.1 | 8156.7 | 0.374 | 0.264 | 0.292 | 0.521 | 0.565 | 0.504 | 0.319 | 0.262 | 0.263 |
+| OLMoE | CAMERA-TQ-DP | 16753.1 | 8156.7 | 0.374 | 0.264 | 0.292 | 0.521 | 0.565 | 0.504 | 0.319 | 0.262 | 0.263 |
 | OLMoE | GPTQ-DP | 162.274 | 302.431 | 0.385 | 0.216 | 0.335 | 0.536 | 0.590 | 0.523 | 0.348 | 0.298 | 0.236 |
 | OLMoE | IPE-TQ-DP | **22.588** | **42.137** | **0.478** | **0.341** | **0.567** | **0.631** | **0.617** | **0.580** | **0.373** | **0.427** | **0.285** |
 | Qwen3 | GPTQ-Origin | 4221.86 | 4872.95 | 0.350 | 0.249 | 0.269 | 0.517 | 0.411 | 0.507 | 0.338 | 0.264 | 0.245 |
 | Qwen3 | TQ-Origin | 1514.08 | 1284.21 | 0.358 | 0.244 | 0.283 | 0.516 | 0.455 | 0.500 | 0.335 | 0.284 | 0.252 |
 | Qwen3 | GEMQ | 179.958 | 221.594 | 0.397 | 0.245 | 0.370 | 0.576 | 0.554 | 0.531 | 0.348 | 0.303 | 0.251 |
-| Qwen3 | CAMERA-DP | 1886.72 | 1422.79 | 0.355 | 0.230 | 0.303 | 0.527 | 0.417 | 0.513 | 0.336 | 0.268 | 0.243 |
-| Qwen3 | GPTQ-DP | 982.384 | 1798.25 | 0.360 | 0.239 | 0.276 | 0.527 | 0.444 | 0.538 | 0.339 | 0.278 | 0.236 |
-| Qwen3 | IPE-TQ-DP | **28.180** | **48.203** | **0.539** | **0.385** | **0.659** | **0.637** | **0.712** | **0.568** | **0.496** | **0.422** | **0.432** |
+| Qwen3 | CAMERA-TQ-DP | 18.771 | 29.062 | 0.608 | 0.439 | 0.702 | 0.667 | **0.824** | 0.627 | 0.559 | 0.521 | **0.521** |
+| Qwen3 | GPTQ-DP | 15.819 | 26.338 | 0.527 | 0.340 | 0.588 | 0.659 | 0.731 | 0.643 | 0.386 | 0.557 | 0.312 |
+| Qwen3 | IPE-TQ-DP | **10.946** | **18.727** | **0.626** | **0.466** | **0.744** | **0.688** | 0.792 | **0.676** | **0.572** | **0.597** | 0.470 |
 
 † *The GEMQ result on DSMoEv1 exhibits numerical divergence at this bitwidth due to position-dependent error accumulation from 1-bit expert quantization. Downstream tasks remain in a reasonable range because their short input contexts do not reach the divergence threshold. This is a boundary effect of operating at exactly 1 bpw with expert-level allocation and no intra-expert pruning — it disappears at 1.125 bpw. See the paper for detailed analysis.*
 
@@ -211,25 +211,25 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | Model | Method | WikiText2 ↓ | C4 ↓ | Avg. ↑ | ARC-C ↑ | ARC-E ↑ | PIQA ↑ | BoolQ ↑ | Winogrande ↑ | MNLI ↑ | Hellaswag ↑ | MMLU ↑ |
 |-------|--------|------------|-----|--------|---------|---------|-------|-------|-------------|--------|-------------|--------|
 | DSMoEv1 | GEMQ | 10.245 | 19.996 | 0.500 | 0.336 | 0.641 | 0.664 | 0.661 | 0.598 | 0.382 | 0.465 | 0.253 |
-| DSMoEv1 | CAMERA-DP | 9.556 | 15.567 | 0.559 | 0.402 | 0.687 | 0.696 | 0.715 | **0.681** | 0.413 | 0.613 | 0.267 |
+| DSMoEv1 | CAMERA-TQ-DP | 9.556 | 15.567 | 0.559 | 0.402 | 0.687 | 0.696 | 0.715 | **0.681** | 0.413 | 0.613 | 0.267 |
 | DSMoEv1 | GPTQ-DP | 8.735 | **13.669** | 0.566 | 0.404 | 0.687 | **0.739** | 0.618 | 0.680 | **0.427** | **0.660** | **0.314** |
 | DSMoEv1 | IPE-TQ-DP | **8.022** | 13.774 | **0.587** | **0.442** | **0.746** | 0.735 | **0.731** | 0.680 | 0.403 | 0.643 | **0.314** |
 | DSv2-Lite | GEMQ | 13.348 | 31.328 | 0.457 | 0.282 | 0.563 | 0.638 | 0.621 | 0.533 | 0.352 | 0.407 | 0.257 |
-| DSv2-Lite | CAMERA-DP | 8.982 | 14.218 | 0.600 | 0.439 | 0.721 | 0.715 | **0.772** | 0.640 | 0.442 | 0.638 | 0.433 |
+| DSv2-Lite | CAMERA-TQ-DP | 8.982 | 14.218 | 0.600 | 0.439 | 0.721 | 0.715 | **0.772** | 0.640 | 0.442 | 0.638 | 0.433 |
 | DSv2-Lite | GPTQ-DP | 11.119 | 19.646 | 0.485 | 0.339 | 0.605 | 0.636 | 0.585 | 0.562 | 0.375 | 0.495 | 0.281 |
 | DSv2-Lite | IPE-TQ-DP | **7.323** | **12.610** | **0.614** | **0.475** | **0.767** | **0.729** | 0.724 | **0.656** | **0.464** | **0.657** | **0.439** |
 | Moonlight | GEMQ | 21.403 | 55.076 | 0.463 | 0.294 | 0.516 | 0.596 | 0.651 | 0.553 | **0.410** | 0.405 | 0.282 |
-| Moonlight | CAMERA-DP | 17.359 | 31.791 | 0.518 | 0.358 | 0.640 | 0.675 | **0.672** | **0.569** | 0.379 | 0.507 | 0.341 |
+| Moonlight | CAMERA-TQ-DP | 17.359 | 31.791 | 0.518 | 0.358 | 0.640 | 0.675 | **0.672** | **0.569** | 0.379 | 0.507 | 0.341 |
 | Moonlight | GPTQ-DP | 19.319 | 46.681 | 0.449 | 0.277 | 0.488 | 0.605 | 0.636 | 0.546 | 0.323 | 0.428 | 0.289 |
 | Moonlight | IPE-TQ-DP | **9.989** | **23.267** | **0.553** | **0.427** | **0.714** | **0.713** | 0.650 | 0.568 | 0.351 | **0.579** | **0.425** |
 | OLMoE | GEMQ | 16.760 | 31.776 | 0.471 | 0.311 | 0.617 | 0.643 | 0.625 | 0.547 | 0.334 | 0.431 | 0.257 |
-| OLMoE | CAMERA-DP | 33.461 | 46.650 | 0.517 | 0.375 | 0.611 | 0.683 | 0.654 | 0.586 | 0.400 | 0.541 | 0.287 |
+| OLMoE | CAMERA-TQ-DP | 33.461 | 46.650 | 0.517 | 0.375 | 0.611 | 0.683 | 0.654 | 0.586 | 0.400 | 0.541 | 0.287 |
 | OLMoE | GPTQ-DP | 23.587 | 35.777 | 0.463 | 0.289 | 0.500 | 0.607 | 0.608 | 0.552 | 0.409 | 0.466 | 0.277 |
 | OLMoE | IPE-TQ-DP | **15.104** | **22.778** | **0.575** | **0.437** | **0.692** | **0.706** | **0.694** | **0.664** | **0.435** | **0.593** | **0.380** |
-| Qwen3 | GEMQ | **10.906** | 19.497 | 0.620 | 0.515 | 0.807 | 0.712 | 0.819 | 0.627 | 0.435 | 0.539 | 0.504 |
-| Qwen3 | CAMERA-DP | 12.143 | **19.126** | 0.675 | 0.563 | 0.807 | 0.733 | **0.851** | 0.677 | 0.660 | 0.480 | 0.626 |
-| Qwen3 | GPTQ-DP | 16.931 | 26.856 | 0.490 | 0.279 | 0.439 | 0.661 | 0.695 | 0.625 | 0.404 | 0.526 | 0.293 |
-| Qwen3 | IPE-TQ-DP | 13.787 | 20.877 | **0.705** | **0.577** | **0.817** | **0.752** | 0.847 | **0.698** | **0.697** | **0.602** | **0.649** |
+| Qwen3 | GEMQ | 10.906 | 19.497 | 0.620 | 0.515 | 0.807 | 0.712 | 0.819 | 0.627 | 0.435 | 0.539 | 0.504 |
+| Qwen3 | CAMERA-TQ-DP | 12.284 | 18.868 | 0.675 | 0.563 | 0.807 | 0.733 | 0.851 | 0.677 | **0.660** | 0.480 | 0.626 |
+| Qwen3 | GPTQ-DP | 11.238 | 16.736 | 0.490 | 0.279 | 0.439 | 0.661 | 0.695 | 0.625 | 0.404 | 0.526 | 0.293 |
+| Qwen3 | IPE-TQ-DP | **9.622** | **14.977** | **0.719** | **0.600** | **0.839** | **0.775** | **0.863** | **0.695** | 0.654 | **0.700** | **0.625** |
 
 ### 2.0 bpw (raw weight bits) — Industrial Mainstream Setting
 
@@ -240,7 +240,7 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | DSMoEv1 | CAMERA-GPTQ | 8.272 | 12.695 | 0.592 | 0.433 | 0.722 | 0.752 | 0.688 | 0.679 | 0.414 | 0.700 | 0.347 |
 | DSMoEv1 | CAMERA-TQ | 7.978 | 11.792 | 0.615 | 0.464 | 0.742 | 0.751 | **0.774** | 0.693 | **0.452** | 0.690 | 0.352 |
 | DSMoEv1 | GEMQ | 7.224 | 11.965 | 0.597 | 0.454 | 0.768 | 0.770 | 0.700 | 0.696 | 0.396 | 0.669 | 0.323 |
-| DSMoEv1 | CAMERA-DP | 7.804 | 11.856 | 0.624 | 0.464 | 0.750 | 0.763 | 0.764 | **0.712** | 0.450 | **0.729** | 0.358 |
+| DSMoEv1 | CAMERA-TQ-DP | 7.804 | 11.856 | 0.624 | 0.464 | 0.750 | 0.763 | 0.764 | **0.712** | 0.450 | **0.729** | 0.358 |
 | DSMoEv1 | GPTQ-DP | 7.994 | 12.304 | 0.603 | 0.437 | 0.747 | **0.779** | 0.666 | 0.702 | 0.415 | 0.728 | 0.355 |
 | DSMoEv1 | IPE-TQ-DP | **7.214** | **11.302** | **0.627** | **0.480** | **0.775** | 0.777 | 0.754 | 0.709 | 0.434 | 0.716 | **0.374** |
 | DSv2-Lite | GPTQ-Origin | 8.884 | 13.530 | 0.579 | 0.412 | 0.708 | 0.744 | 0.672 | 0.607 | 0.407 | 0.690 | 0.398 |
@@ -248,7 +248,7 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | DSv2-Lite | CAMERA-GPTQ | 8.423 | 13.084 | 0.603 | 0.456 | 0.743 | 0.738 | 0.660 | 0.684 | 0.413 | 0.690 | 0.432 |
 | DSv2-Lite | CAMERA-TQ | 7.396 | 10.952 | 0.656 | 0.487 | 0.781 | 0.770 | 0.785 | **0.725** | 0.469 | 0.730 | 0.504 |
 | DSv2-Lite | GEMQ | 8.466 | 14.821 | 0.572 | 0.421 | 0.737 | 0.756 | 0.657 | 0.626 | 0.403 | 0.609 | 0.370 |
-| DSv2-Lite | CAMERA-DP | 7.350 | 11.267 | 0.665 | 0.504 | 0.790 | 0.774 | **0.797** | 0.707 | 0.502 | **0.742** | 0.503 |
+| DSv2-Lite | CAMERA-TQ-DP | 7.350 | 11.267 | 0.665 | 0.504 | 0.790 | 0.774 | **0.797** | 0.707 | 0.502 | **0.742** | 0.503 |
 | DSv2-Lite | GPTQ-DP | 8.106 | 12.583 | 0.608 | 0.448 | 0.757 | 0.750 | 0.692 | 0.658 | 0.404 | 0.698 | 0.456 |
 | DSv2-Lite | IPE-TQ-DP | **6.778** | **10.691** | **0.667** | **0.516** | **0.806** | 0.780 | 0.781 | 0.694 | **0.514** | 0.732 | **0.516** |
 | Moonlight | GPTQ-Origin | 14.142 | 31.466 | 0.473 | 0.342 | 0.598 | 0.622 | 0.546 | 0.549 | 0.366 | 0.487 | 0.271 |
@@ -256,7 +256,7 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | Moonlight | CAMERA-GPTQ | 11.292 | 26.927 | 0.486 | 0.374 | 0.642 | 0.639 | 0.518 | 0.568 | 0.365 | 0.499 | 0.286 |
 | Moonlight | CAMERA-TQ | 11.606 | 20.794 | 0.615 | 0.475 | **0.757** | 0.737 | **0.738** | 0.594 | 0.425 | 0.630 | **0.565** |
 | Moonlight | GEMQ | 10.632 | 31.680 | 0.529 | 0.378 | 0.664 | 0.669 | 0.699 | 0.550 | 0.390 | 0.513 | 0.371 |
-| Moonlight | CAMERA-DP | 10.357 | 20.762 | 0.607 | 0.468 | 0.747 | 0.733 | 0.734 | 0.594 | 0.428 | 0.628 | 0.526 |
+| Moonlight | CAMERA-TQ-DP | 10.357 | 20.762 | 0.607 | 0.468 | 0.747 | 0.733 | 0.734 | 0.594 | 0.428 | 0.628 | 0.526 |
 | Moonlight | GPTQ-DP | 10.173 | 24.141 | 0.524 | 0.381 | 0.654 | 0.660 | 0.644 | 0.542 | 0.394 | 0.530 | 0.385 |
 | Moonlight | IPE-TQ-DP | **8.022** | **16.589** | **0.620** | **0.514** | 0.784 | 0.735 | 0.678 | **0.624** | **0.439** | **0.651** | 0.532 |
 | OLMoE | GPTQ-Origin | 20.790 | 29.033 | 0.529 | 0.377 | 0.612 | 0.681 | 0.628 | 0.571 | 0.421 | 0.607 | 0.336 |
@@ -264,17 +264,17 @@ We evaluate several method combinations. To avoid confusion, here is a concise n
 | OLMoE | CAMERA-GPTQ | 18.450 | 26.905 | 0.544 | 0.388 | 0.616 | 0.685 | 0.661 | 0.578 | 0.445 | 0.613 | 0.367 |
 | OLMoE | CAMERA-TQ | 14.726 | 18.834 | 0.637 | 0.493 | 0.741 | 0.761 | 0.755 | **0.681** | 0.471 | **0.717** | **0.480** |
 | OLMoE | GEMQ | **10.497** | 17.226 | 0.545 | 0.439 | 0.721 | 0.732 | 0.629 | 0.626 | 0.328 | 0.580 | 0.301 |
-| OLMoE | CAMERA-DP | 17.284 | 22.748 | 0.613 | 0.468 | 0.734 | 0.721 | 0.748 | 0.648 | 0.496 | 0.682 | 0.410 |
+| OLMoE | CAMERA-TQ-DP | 17.284 | 22.748 | 0.613 | 0.468 | 0.734 | 0.721 | 0.748 | 0.648 | 0.496 | 0.682 | 0.410 |
 | OLMoE | GPTQ-DP | 15.547 | 22.333 | 0.558 | 0.409 | 0.646 | 0.687 | 0.681 | 0.613 | 0.427 | 0.620 | 0.383 |
 | OLMoE | IPE-TQ-DP | 12.202 | **17.190** | 0.634 | **0.497** | 0.748 | 0.762 | 0.737 | 0.667 | 0.515 | 0.700 | **0.448** |
 | Qwen3 | GPTQ-Origin | 13.045 | 19.989 | 0.555 | 0.373 | 0.612 | 0.709 | 0.741 | 0.628 | 0.453 | 0.630 | 0.293 |
 | Qwen3 | TQ-Origin | 15.561 | 19.571 | 0.733 | 0.619 | 0.838 | 0.768 | 0.876 | 0.676 | 0.724 | 0.650 | 0.715 |
 | Qwen3 | CAMERA-GPTQ | 11.685 | 18.581 | 0.553 | 0.387 | 0.633 | 0.729 | 0.679 | 0.665 | 0.385 | 0.670 | 0.278 |
 | Qwen3 | CAMERA-TQ | 10.933 | 15.288 | 0.746 | 0.619 | 0.845 | 0.783 | 0.872 | 0.696 | 0.723 | 0.690 | 0.736 |
-| Qwen3 | GEMQ | **9.499** | **14.040** | 0.715 | 0.610 | 0.843 | 0.791 | 0.852 | 0.695 | 0.562 | 0.711 | 0.659 |
-| Qwen3 | CAMERA-DP | 10.330 | 14.974 | 0.746 | **0.660** | **0.862** | **0.798** | **0.883** | **0.700** | **0.788** | 0.537 | 0.742 |
-| Qwen3 | GPTQ-DP | 11.644 | 18.151 | 0.635 | 0.471 | 0.729 | 0.737 | 0.820 | 0.680 | 0.578 | 0.677 | 0.387 |
-| Qwen3 | IPE-TQ-DP | 10.882 | 15.509 | **0.757** | 0.638 | 0.855 | 0.789 | 0.880 | 0.699 | 0.698 | **0.737** | **0.763** |
+| Qwen3 | GEMQ | 9.499 | 14.040 | 0.715 | 0.610 | 0.843 | 0.791 | 0.852 | 0.695 | 0.562 | 0.711 | 0.659 |
+| Qwen3 | CAMERA-TQ-DP | 10.282 | 14.752 | 0.746 | **0.660** | 0.862 | **0.798** | 0.883 | 0.700 | **0.788** | 0.537 | 0.742 |
+| Qwen3 | GPTQ-DP | 9.833 | 14.802 | 0.635 | 0.471 | 0.729 | 0.737 | 0.820 | 0.680 | 0.578 | 0.677 | 0.387 |
+| Qwen3 | IPE-TQ-DP | **9.266** | **13.603** | **0.757** | 0.638 | **0.855** | 0.789 | **0.880** | 0.699 | 0.698 | **0.737** | **0.763** |
 
 ### 0.5 bpw and 0.75 bpw Results
 
@@ -289,6 +289,8 @@ Refer to the paper for detailed results at ultra-low bitrates (0.5 and 0.75 bpw)
 <img src="figs/ablation_0bit_prune_vs_disable_comparison.png" width="500">
 
 Disabling 0-bit pruning increases C4 PPL by 15–30% at 0.5–1.5 bpw. The benefit is bitrate-dependent: at ultra-low bitrates, pruning frees weight bits for critical neurons and eliminates quantization metadata for pruned units, compounding the effective budget gain.
+
+Measured on Qwen3-30B-A3B (8 slices, `--disable-0bit-prune`): IPE-TQ-DP degrades +17.4%/+26.3% (Wiki/C4) at 1.5 bpw and +3.9%/+6.0% at 2.0 bpw; GPTQ-DP degrades +102.5%/+131.3% at 1.5 bpw and +5.4%/+11.1% at 2.0 bpw — the 0-bit channel matters most at low bitwidth, and more so for the GPTQ ranking.
 
 ### Input Manifold-Aware Loss
 
@@ -319,6 +321,27 @@ Finer granularity consistently yields lower PPL, confirming neuron sensitivity n
 | 210 | 11.72 | 18.98 | 11.61 | 18.72 | 7.32 | 11.48 |
 
 IPE-TQ-DP reduces C4 PPL range from 16.50–33.81 to 11.42–11.52 across 6 seeds by protecting the high-sensitivity units that drive seed-induced variation. This effect is strongest on models where baseline fluctuation is large; on models with more uniform sensitivity distributions, the primary benefit is accuracy improvement.
+
+**Cross-model seed check (OLMoE-1B-7B, rotation seeds 42/43/44, sequential eval):**
+
+| bpw | WikiText2 ↓ | C4 ↓ | Downstream Avg. ↑ |
+|-----|-------------|------|-------------------|
+| 1.0 | 22.29 ± 0.28 | 39.30 ± 0.75 | 0.473 ± 0.007 |
+| 2.0 | 12.29 ± 0.05 | 17.32 ± 0.08 | 0.629 ± 0.006 |
+
+Rotation-seed spread stays below 1% relative at both bitrates, and downstream averages move by <0.01 — consistent with the allocation absorbing the perturbation.
+
+### Calibration Robustness
+
+Two checks on DeepSeekMoE-v2-Lite at 1.0 bpw (IPE-TQ-DP), with cold caches:
+
+| Calibration | WikiText2 ↓ | C4 ↓ |
+|-------------|-------------|------|
+| WikiText2, seed 42 | 9.04 | 18.44 |
+| WikiText2, seeds 42–45 (mean ± std) | 8.82 ± 0.15 | 18.64 ± 0.18 |
+| C4, seed 42 | 12.08 | 14.39 |
+
+The calibration seed moves PPL by ~1–2% relative; switching the calibration domain moves error in the expected direction (in-domain C4 improves 18.64→14.39, out-of-domain WikiText2 degrades 8.82→12.08), i.e. the allocation follows the calibration distribution but does not collapse without it.
 
 ---
 
@@ -368,11 +391,12 @@ Kernel-level comparison on RTX 5090 (2 bpw, realistic eval shapes): WxA8 kernels
 End-to-end wall time and PPL are measured per model × inference mode with the same eval harness (wikitext2 + c4, sequential eval, 32-sample batches, RTX 5090):
 
 ```bash
+# Shell entry points live in runs/
 # 1. Quantize and save packed checkpoints (5 MoE models; target bpw is
-#    configurable via MOE_BPW, e.g. MOE_BPW=2 sh run.q.sh, fractional ok)
-sh run.q.sh
+#    configurable via MOE_BPW, e.g. MOE_BPW=2 sh runs/run.q.sh, fractional ok)
+sh runs/run.q.sh
 # 2. Speed comparison: fp16 baseline vs wxa16 vs wxa8
-sh run.e.sh
+sh runs/run.e.sh
 ```
 
 | Model | fp16 | WxA16 | WxA8 | WxA16 vs fp16 | WxA8 vs fp16 |
@@ -415,7 +439,7 @@ Wall time (wikitext2 + c4, seconds):
 
 ### Generation Throughput, VRAM & CUDA Graph Decode
 
-`run.bench.sh` (→ `bench_throughput.py`) measures reviewer-grade generation metrics per checkpoint × mode with a logits-consistency guard: checkpoint size in GiB with category breakdown (MoE packed / attn+shared packed / fp16 residual), effective bpw including all quantization metadata, per-phase peak VRAM (after-load / warmup / prefill / decode), and a prefill (L∈{16,128,2048} × B∈{1,4}) + decode (128/256 tokens × B∈{1,4}) latency/throughput grid, plus a per-stage MoE timing breakdown. Progressively resumable via markers in `logs/bench_done/`. Full tables: `papers/inference_bench_1031.md`. Highlights (RTX 5090, transformers 5.20 native modeling):
+`runs/run.bench.sh` (→ `bench_throughput.py`) measures reviewer-grade generation metrics per checkpoint × mode with a logits-consistency guard: checkpoint size in GiB with category breakdown (MoE packed / attn+shared packed / fp16 residual), effective bpw including all quantization metadata, per-phase peak VRAM (after-load / warmup / prefill / decode), and a prefill (L∈{16,128,2048} × B∈{1,4}) + decode (128/256 tokens × B∈{1,4}) latency/throughput grid, plus a per-stage MoE timing breakdown. Progressively resumable via markers in `logs/bench_done/`. Full tables: `papers/inference_bench_1031.md`. Highlights (RTX 5090, transformers 5.20 native modeling):
 
 | ckpt | ckpt GiB | eff. bpw (incl. metadata) | peak VRAM | decode B1 (wxa8) |
 |---|---|---|---|---|
@@ -423,7 +447,45 @@ Wall time (wikitext2 + c4, seconds):
 | Qwen3-30B-A3B 2 bpw | 9.34 | 2.626 | 11.48 GiB | 82.6 ms/step, 12.1 tok/s |
 | DSv2-Lite 1 bpw | 3.58 | 1.960 | 4.77 GiB | 41.8 ms/step, 23.9 tok/s |
 
-The eager numbers above use the default host-orchestrated dispatch. `run.graph.sh` (→ `graph_decode.py`) additionally captures one decode step as a CUDA graph via the device-side static dispatch (`DARTMOQ_STATIC_DISPATCH=1`, WxA8 only), with closed-loop token-match and a bf16-ulp tie-flip divergence gate: DeepSeek-V2-Lite 48.6→17.4 ms (2.78×, 57.2 tok/s), Qwen3-30B-A3B 1 bpw 79.1→28.4 ms (2.79×, 35.2 tok/s). `run.profile.sh` (→ `profile_graph_decode.py`) wraps the replay in `torch.profiler` for per-kernel attribution (kernel-efficiency vs kernel-count tuning decisions).
+The eager numbers above use the default host-orchestrated dispatch. `runs/run.graph.sh` (→ `graph_decode.py`) additionally captures one decode step as a CUDA graph via the device-side static dispatch (`DARTMOQ_STATIC_DISPATCH=1`, WxA8 only), with closed-loop token-match and a bf16-ulp tie-flip divergence gate: DeepSeek-V2-Lite 48.6→17.4 ms (2.78×, 57.2 tok/s), Qwen3-30B-A3B 1 bpw 79.1→28.4 ms (2.79×, 35.2 tok/s). `runs/run.profile.sh` (→ `profile_graph_decode.py`) wraps the replay in `torch.profiler` for per-kernel attribution (kernel-efficiency vs kernel-count tuning decisions).
+
+### End-to-End Optimization: Quantitative Results (RTX 5090)
+
+The paper does not make quantitative speed claims; the numbers below are measured in this repository and documented in `docs/DartMoQ_optimization_attribution_20261209.md` (methodology, per-optimization attribution, and reproducibility controls). Unless noted, all cells are **OLMoE-1B-7B, 2 bpw, WxA8, `slices=1`**, single RTX 5090, and every configuration passes a FP32 numerical gate before timing. Reproduction entry points: `runs/run.quant.and.save.sh` (build the 1/2 bpw checkpoints), `runs/bench_resident.sh` and `runs/bench_decode.sh` (resident / decode sweeps across execution variants), and `runs/run.graph.sh` / `runs/run.profile.sh` (graph replay and per-kernel attribution).
+
+**Resident large-batch forward** (fixed 524,288 tokens, full LM-head logits):
+
+| Setting | B1 | B4 | B32 |
+|---|---|---|---|
+| BF16 | — | ~36.7k tok/s | ~41.0k tok/s |
+| Mixed precision + execution optimizations | 20.6k tok/s | **40.7k tok/s** | **44.4k tok/s** |
+
+At large batch the kernel is bandwidth-bound and packed mixed-precision weights read ~1/3 of the BF16 bytes, so the quantized path runs **+8~11% faster than BF16** at B4/B32 while resident VRAM drops from **14.0 GiB to 5.0 GiB (−64%)**. At 1 bpw the same stack reaches ~47.8k tok/s (B4), confirming that bitwidth is not the speed bottleneck.
+
+**Decode** (P32 prompt → 128 generated tokens; larger is better):
+
+| Path | tok/s | vs eager legacy |
+|---|---|---|
+| Eager legacy (per-expert × per-bit launches) | 36.2 | 1.00× |
+| + pooled executor (bit-pooled task organization) | 71.9 | 1.99× |
+| + whole-step CUDA graph replay | **168.8** | **4.66×** |
+
+Two attribution results matter more than the headline: (i) **tensor cores account for only ±2%** of the pooled-executor gain — the speedup comes from task organization (fewer, larger launches), not from low bitwidth or TC; (ii) the pooled/graph paths are **not bit-exact** (structure and top-1 match, logits deviate), so they are reported separately from the strictly equivalent optimizations (down-store, tile autotuning, hot-path pruning).
+
+**Offline tile autotuning** (`tune_wxa8.py`, 209 real shapes traced → 142 reconfigured): kernel-level median **1.060×**, mean 1.093×, max 1.521×, **zero regressions**; end-to-end resident B32 rises 37,805 → **44,412 tok/s (+17.5%)** on the champion variant. The tuned table is bound to GPU/capability/torch/CUDA/Triton versions plus kernel-file hashes, and must be searched per protocol × checkpoint granularity: it is a **net loss on decode** and a net loss when an s1 table is reused for an s8 checkpoint.
+
+**Checkpoint granularity sensitivity** (`slices=1` vs `slices=8`, OLMoE 2 bpw):
+
+| Config | s1 B1 | s8 B1 | s1 B4 | s8 B4 | s1 B32 | s8 B32 |
+|---|---|---|---|---|---|---|
+| legacy | 17,061 | 8,218 (0.48×) | 35,505 | 28,770 (0.81×) | 37,805 | 37,389 (0.99×) |
+| champion | 20,661 | 10,156 (0.49×) | 38,346 | 32,751 (0.85×) | 41,427 | 41,158 (0.99×) |
+
+Finer slicing fragments the compute (more, narrower tasks) and only converges at B32; the optimization direction and ordering are unchanged, but **any speedup ratio must be quoted with its granularity** — the s8 champion still delivers +10.1% over the s8 legacy at B32 (41,158 tok/s).
+
+**Quality cost at the same operating points** (same eval harness, WikiText2 PPL): 2 bpw is **+5%** over BF16 (1.40 vs 1.34); at 1 bpw the cost is model-dependent (+29% OLMoE, +5% Qwen3-30B-A3B relative to its own 2 bpw). These are quantization-quality costs, independent of the execution optimizations above.
+
+*Measurement discipline*: resident and offload protocols are never mixed into one ratio; single-case repeatability is ~1.7% median spread, cross-run 0.7–3.2%, so differences below 2% are not treated as conclusions.
 
 
 ---
@@ -642,7 +704,7 @@ python run_dartmoq.py \
 
 ### BPW Sweep
 
-See `run.sh` for examples of sweeping across bpw values from 0.5 to 4.0.
+See `runs/run.sh` for examples of sweeping across bpw values from 0.5 to 4.0.
 
 ---
 

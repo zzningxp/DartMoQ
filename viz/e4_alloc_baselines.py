@@ -11,10 +11,10 @@
        python e4_alloc_baselines.py replay --models olmoe-7b-1b --bpws 1.0
        python e4_alloc_baselines.py replay --summary-only  # 只重算相关性不回放
 
-  2) run —— E4b：端到端基线（GPU，由 run.e4.sh 批量调；手动单跑也行）
+  2) run —— E4b：端到端基线（GPU，由 test/run.e4.sh 批量调；手动单跑也行）
      通过替换 dartmoq_layer_reconstruct 命名空间里的 DP 入口，在主流程里
      注入 --alloc-scheme {dp,uniform,random,unconstrained}，其余 argv 原样
-     传给 run_dartmoq.py，协议与 run.zb.sh 完全一致：
+     传给 run_dartmoq.py，协议与 test/run.zb.sh 完全一致：
        python e4_alloc_baselines.py run --alloc-scheme uniform \
            /path/to/model wikitext2 --slices 8 --nsamples 64 \
            --rank-mode turboquant_innerproduct --quant-scheme global-bpw-a8s8m1.0 \
@@ -58,7 +58,7 @@ OUT_CSV_ALIGNED = os.path.join(REPO, 'logs', 'e4_proxy_objectives_aligned.csv')
 CACHE_RATES = os.path.join(REPO, 'intermediate_result', 'quant_outlier_turboquant', 'turboquant_innerproduct')
 CACHE_ACT = os.path.join(REPO, 'intermediate_result', 'expert_activate')
 
-# E1 五模型（与 run.zb.sh / md 表一致；model_id 即缓存目录名）
+# E1 五模型（与 test/run.zb.sh / md 表一致；model_id 即缓存目录名）
 E1_MODELS = ['deepseek-v2-lite', 'deepseek-v1-moe-16b', 'moonlight', 'olmoe-7b-1b', 'qwen3-30b-a3b']
 
 INF = float('inf')

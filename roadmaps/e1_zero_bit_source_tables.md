@@ -1,6 +1,6 @@
 # E1 端到端 0-bit 来源对照实验结果（五模型全交叉）
 
-- 协议：与论文 run.s.sh 完全一致 —— `--slices 8 --nsamples 64`，turboquant innerproduct，`global-bpw-a8s8m{bpw}`，fake quant，wikitext2 校准（wiki PPL 即校准域），c4 为 held-out
+- 协议：与论文口径一致（驱动脚本 `test/run.s.sh`）—— `--slices 8 --nsamples 64`，turboquant innerproduct，`global-bpw-a8s8m{bpw}`，fake quant，wikitext2 校准（wiki PPL 即校准域），c4 为 held-out
 - 代码：commit `5d6b6e2+`，全部格子同代码（含 6 月锚点的重跑格）
 - 表内数值：wiki PPL / c4 PPL；`–` = 结构性不可行（none 在 bpw<1.0 无 0-bit 候选，最低有效 1.25 bpw）
 - 状态（2026-10-28）：**115/115 全部完成，E1 收官**；七份日志去重合并无值冲突

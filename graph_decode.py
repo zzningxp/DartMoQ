@@ -35,7 +35,7 @@ prompt 长度无关，一次捕获全档复用。eager 参考每档 prompt 只�
 logits 对拍只在首档 prompt（capture 保真度与上下文长度无关）。
 
 用法（本人手动跑；1bpw/2bpw checkpoint 现成（quant_ckpt/*-s1，slices=1
-口径），量化保存入口见 run.quant.and.save.sh / run_dartmoq.py --save-quantized）：
+口径），量化保存入口见 runs/run.quant.and.save.sh / run_dartmoq.py --save-quantized）：
     conda activate dart312
     export HF_DATASETS_OFFLINE=1 CUDA_VISIBLE_DEVICES=0
     python graph_decode.py --quant-dir quant_ckpt/dsv2-2bpw-s1 --mode wxa8 \
