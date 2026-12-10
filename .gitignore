@@ -8,6 +8,8 @@ logs/
 intermediate_result/
 dartmoq-qwen3.5/
 
+.zcode/
+
 # run.*.sh
 *.out
 # run.sh
@@ -17,5 +19,8 @@ dartmoq-qwen3.5/
 models
 CLAUDE.md
 quant_ckpt/**
+quant_ckpt_cmp/**
 papers/*.txt
 roadmaps/*.tsv
+
+roadmaps/supp-experiments-2026-12.md
