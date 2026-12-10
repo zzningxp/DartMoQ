@@ -35,7 +35,7 @@ from viz._cache_io import (
     resolve_model_id,
     resolve_model_path,
 )
-from viz.expert_cosine import (
+from viz.scratch.expert_cosine import (
     Target,
     _collect_layer_mlp_inputs,
     _collect_expert_token_inputs,

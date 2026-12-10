@@ -99,7 +99,7 @@ def diagnose_model(model_id: str, quantmode: str, rank_mode: str, bpw: int = 2,
 
 if __name__ == "__main__":
     from viz._cache_io import discover_models
-    models = discover_models()
+    models = discover_models("turboquant", "turboquant_innerproduct")
     if not models:
         print("No cached models found")
         sys.exit(1)

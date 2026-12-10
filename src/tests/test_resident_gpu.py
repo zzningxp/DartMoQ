@@ -94,7 +94,7 @@ class ResidentGpuTests(unittest.TestCase):
         module.set_cuda_profile.assert_called_once_with(False)
 
     def test_moe_group_first_keeps_original_buffers_on_gpu_when_requested(self):
-        method = extract_method("src/quantization/wxa16/bit_partitioned_moe.py", "WxA16Weights",
+        method = extract_method("quantization/wxa16/bit_partitioned_moe.py", "WxA16Weights",
                                 "_build_group_first", {"math": math,
                                 "convert_to_group_first": lambda *a: (FakeTensor(), FakeTensor())})
         for offload, expected_device in ((False, "cuda:0"), (True, "cpu")):
@@ -112,7 +112,7 @@ class ResidentGpuTests(unittest.TestCase):
     def test_a8_attention_keeps_original_buffers_on_gpu_when_requested(self):
         # 本仓库的 _ensure_gf 在学生版基础上多了 _cb_step 缓存（码本步长，
         # 加载期常量），故命名空间需补 uniform_codebook_step 与 codebook。
-        method = extract_method("src/quantization/wxa8/linear.py", "WxA8Linear", "_ensure_gf",
+        method = extract_method("quantization/wxa8/linear.py", "WxA8Linear", "_ensure_gf",
                                 {"math": math, "convert_to_group_first": lambda *a: (FakeTensor(), FakeTensor()),
                                  "uniform_codebook_step": lambda *a: 1.0})
         for offload, expected_device in ((False, "cuda:0"), (True, "cpu")):
