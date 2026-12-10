@@ -2,7 +2,7 @@
 # 五个模型 × {1bpw, 2bpw} 量化并保存 checkpoint（quant_ckpt/<tag>-<n>bpw）。
 # 口径与现有 quant_ckpt 一致（meta.json 实测）：
 #   turboquant_innerproduct + turboquant + slices 8 + nsamples 64 + seed 42
-# 保存后可直接用 bench_throughput.py / graph_decode.py --quant-dir 加载测速。
+# 保存后可直接用 src/bench_throughput.py / src/graph_decode.py --quant-dir 加载测速。
 #
 # 注意：quant_ckpt/ 下同名目录已存在，重复跑会覆盖重写。
 
@@ -16,7 +16,7 @@ run_save() {
     slices=1
     out="quant_ckpt/${tag}-${scheme#global-bpw-a8s8m}bpw-s${slices}"
     echo "###: [$tag] $scheme -> $out"
-    python run_dartmoq.py "$model" wikitext2 \
+    python src/run_dartmoq.py "$model" wikitext2 \
         --slices "$slices" --nsamples 64 \
         --rank-mode turboquant_innerproduct \
         --quant-scheme "$scheme" \

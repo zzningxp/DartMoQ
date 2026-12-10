@@ -244,7 +244,7 @@ CUDA Graph（静态图）在多处实验中都能带来显著收益，但**它�
 
 #### 3.2 离线 tile 调优（autotune）—— 学生最大的单项严格等价收益
 
-- **方法**：`tune_wxa8.py` 三段流水
+- **方法**：`src/tune_wxa8.py` 三段流水
   1. **trace**：真实前向 hook 记录每个 kernel 的形状（layout/direction/bit/N/K/stride）+ batch 行数分布；
   2. **search**：对每个形状穷举 162 组（A8）/ 540 组（A16）候选，用合成同 stride 张量先与 FP32 参考对拍、再 CUDA-graph replay 计时，Top-5 交替复测，2% 门限防过拟合；
   3. 产出 `tuned-config.json`，绑定 GPU 名/capability/torch/cuda/triton 版本 + kernel 文件哈希。
@@ -396,7 +396,7 @@ decode P32 同向：legacy B1 20.3→20.5（1.01×）、B4 39.7→36.6（0.92×�
 #### 3.12 CUDA graph（学生：层级图；本仓库：整步图）
 
 - **学生实现**：`dartmoq_speed_lab/runtime.py` 的 `graph=True`，**以 (layer, rows) 为 key 对单个 MoE 层捕获图** → 每个 token 约 16 次 replay，层间 attention/norm 仍在图外 eager 执行。
-- **本仓库实现**（`graph_decode.py`）：`with torch.cuda.graph(g): step()`，**整个 decode step 一张图** → 每个 token 1 次 replay，attention/norm/LM-head 全部入图（依赖 StaticCache、固定 position_ids/mask buffer、`DARTMOQ_STATIC_DISPATCH`、`_pin_if_capturing`、`_cb_step` 缓存）。
+- **本仓库实现**（`src/graph_decode.py`）：`with torch.cuda.graph(g): step()`，**整个 decode step 一张图** → 每个 token 1 次 replay，attention/norm/LM-head 全部入图（依赖 StaticCache、固定 position_ids/mask buffer、`DARTMOQ_STATIC_DISPATCH`、`_pin_if_capturing`、`_cb_step` 缓存）。
 - **实测（decode, tok/s）**：
 
 | 实现 | P32/O128 | P1/O128 | 每 token 延迟 |
@@ -503,7 +503,7 @@ decode P32 同向：legacy B1 20.3→20.5（1.01×）、B4 39.7→36.6（0.92×�
 
 #### 4.5 整步图的 kernel 级拆解（headroom 分析）
 
-用 `profile_graph_decode.py`（CUPTI profiler）对"本仓库整步图"在 B1 / P32 / O128 下的单步重放做逐 kernel 拆解。
+用 `src/profile_graph_decode.py`（CUPTI profiler）对"本仓库整步图"在 B1 / P32 / O128 下的单步重放做逐 kernel 拆解。
 
 **每生成 1 个 token 发射 1,714 个 kernel**：
 
@@ -540,7 +540,7 @@ decode P32 同向：legacy B1 20.3→20.5（1.01×）、B4 39.7→36.6（0.92×�
 
 （qwen3 的 resident 与 1bpw/2bpw 全档位对照在学生框架口径下另测，见 4.7；两处协议不同，数字不可互比。）
 
-**外部对照：Qwen3.5-35B-A3B FP8（隔壁项目，同机单张 RTX 5090，自家 `bench_throughput.py`，非 vllm）**
+**外部对照：Qwen3.5-35B-A3B FP8（隔壁项目，同机单张 RTX 5090，自家 `src/bench_throughput.py`，非 vllm）**
 
 | 指标 | 2026-10-22 | 2026-10-23 |
 |---|---|---|
@@ -603,7 +603,7 @@ decode P32 同向：legacy B1 20.3→20.5（1.01×）、B4 39.7→36.6（0.92×�
 
 **质量列（wikitext2 PPL，全测试集，wxa8 推理）**
 
-用本仓库 `eval_dartmoq.py --load-quantized`（与学生量化管线同源）在 wikitext2 全测试集上做常驻 PPL 评测（OLMoE 286,720 token / Qwen3 299,008 token，seqlen 2048，B8，seed 0；同一管线内部自洽，绝对值不与其他论文口径横比）：
+用本仓库 `src/eval_dartmoq.py --load-quantized`（与学生量化管线同源）在 wikitext2 全测试集上做常驻 PPL 评测（OLMoE 286,720 token / Qwen3 299,008 token，seqlen 2048，B8，seed 0；同一管线内部自洽，绝对值不与其他论文口径横比）：
 
 | checkpoint | PPL | vs BF16 | vs 2bpw-s1 |
 |---|---|---|---|
@@ -690,21 +690,21 @@ python -m batch_generation_experiments.worker --phase generate --mode wxa8 \
 python -m dartmoq_speed_lab.worker --phase generate --mode wxa8 --variant gpu-tc-lut ...
 
 ### PPL 质量评测（wikitext2 全测试集）
-python eval_dartmoq.py --load-quantized quant_ckpt/olmoe-1bpw-s1 \
+python src/eval_dartmoq.py --load-quantized quant_ckpt/olmoe-1bpw-s1 \
   --inference-quant-mode wxa8 --wikitext2-path <parquet> \
   --eval-datasets wikitext2 --results-json out.json
 ### （原始模型做参照时直接传模型路径，不加 --load-quantized）
 
 ### 调优（trace → search）
-python tune_wxa8.py trace  --model <OLMoE> --quantized-dir <ckpt> \
+python src/tune_wxa8.py trace  --model <OLMoE> --quantized-dir <ckpt> \
   --wikitext2-path <parquet> --batch-sizes 4 32 --output-dir <dir>
-python tune_wxa8.py search --plan <dir>/plan.json --output-dir <dir>/search
+python src/tune_wxa8.py search --plan <dir>/plan.json --output-dir <dir>/search
 ### （含散热保护：TUNE_COOLDOWN_S=45, TUNE_MAX_TEMP=72, TUNE_GPU_INDEX=0）
 ```
 
 #### 7.3 环境适配补丁（为了在 5090 + transformers 5.20 上跑通，非性能改动）
 
-1. 3090 硬检查 → 警告（`decode_research/modeling.py`、`optimization_suite/case.py`、`speed_matrix_case.py`、`bench_kernel_shapes.py`、`stage_profile_case.py`、`tune_wxa8.py`）
+1. 3090 硬检查 → 警告（`decode_research/modeling.py`、`optimization_suite/case.py`、`speed_matrix_case.py`、`bench_kernel_shapes.py`、`stage_profile_case.py`、`src/tune_wxa8.py`）
 2. `_materialize_meta_buffers` 适配 5.x RoPE API
 3. `adapters.py` 换成本仓库 5.x 版本（router/`mlp_returns_tuple` 约定）
 4. `mlp_returns_tuple_from_meta` 版本门控

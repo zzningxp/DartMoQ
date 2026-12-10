@@ -38,18 +38,18 @@
 - 测试结果（2026-09-17，dart312 环境）：A16 内核对拍通过（vs 反量化+GEMM 参考）；A8 内核对拍通过（kernel 级 1.52x：gate_up 1.59x / down 1.40x，含 SM 填充度分析）；rotate+quantize 融合对拍通过（hoist 场景 18.77x）；group-first 布局测试通过
 
 ### 阶段 2：量化模块层（新建 quantization/ 包）
-- [x] quantization/wxa16/：linear.py、bit_partitioned_moe.py（WxA16Weights + BitPartitionedGroupMoE）、量化入口、memory_stats.py
-- [x] quantization/wxa8/：linear.py、bit_partitioned_moe.py（继承 A16，覆盖 matmul 两处）
-- [x] 适配五模型：新增 quantization/common/adapters.py 行为约定层（router_mode: deepseek_tuple3/tuple2/qwen3_moe/softmax_topk；shared_mode: gated/sum/none），按 model_type 一行映射，写入 meta.json 自描述；deepseek 家族 gate 喂 3D 输入；根目录 bit_partitioned_moe.py（fp16 中间版）补 shared_experts/top_k 透传
+- [x] quantization/wxa16/：linear.py、src/bit_partitioned_moe.py（WxA16Weights + BitPartitionedGroupMoE）、量化入口、memory_stats.py
+- [x] quantization/wxa8/：linear.py、src/bit_partitioned_moe.py（继承 A16，覆盖 matmul 两处）
+- [x] 适配五模型：新增 quantization/common/adapters.py 行为约定层（router_mode: deepseek_tuple3/tuple2/qwen3_moe/softmax_topk；shared_mode: gated/sum/none），按 model_type 一行映射，写入 meta.json 自描述；deepseek 家族 gate 喂 3D 输入；根目录 src/bit_partitioned_moe.py（fp16 中间版）补 shared_experts/top_k 透传
 - [x] 删除 _build_hoisted_rotations 中结果被覆盖的死循环（原版合并残留，实际生效的是第二个循环，行为不变）
 
 ### 阶段 3：管线接线 + 保存加载
-- [x] dartmoq_layer_reconstruct.py：记录 per-expert bit_to_indices；构建 layer_metadata（num_experts/hidden/inter/bit_list/top_k/router_mode/shared_mode）；返回 (moe, layer_metadata)；hybrid 分支补 shared_expert/shared_expert_gate 复制（原版只复制 shared_experts，qwen3 系门控共享专家会丢——附带修复）
-- [x] dartmoq_hybridmoe.py：DartMoQHybridWrapper 加 bit_to_indices 参数
-- [x] dartmoq_utils.py：quant_layer_mix_precision 加 update_weight 参数（0-bit/turboquant 分支）；新增 collect_all_linears_recursive + quant_layer_mix_precision_wxa16（attention 递归收集含 MLA 嵌套、shared_expert/shared_experts 双结构、非 MoE 层标准 MLP 按 share 位量化）
-- [x] dartmoq_sequential.py：construct_moe 接线（use_wxa16 = --wxa16 或 --save-quantized；quant 分派；from_build_block 重组 + 旧结构清理；packed 路径要求 hybrid 模式）
-- [x] 新建 dartmoq_quant_io.py（save/load/restore/convert_to_wxa8/collect_metadata + qmeta 种子核对 + auto_map 自定义代码拷贝）
-- [x] run_dartmoq.py 加 `--wxa16`/`--save-quantized`；eval_dartmoq.py 加 `--load-quantized` + `--inference-quant-mode {wxa16,wxa8}`（位置参数自动识别量化目录）
+- [x] src/dartmoq_layer_reconstruct.py：记录 per-expert bit_to_indices；构建 layer_metadata（num_experts/hidden/inter/bit_list/top_k/router_mode/shared_mode）；返回 (moe, layer_metadata)；hybrid 分支补 shared_expert/shared_expert_gate 复制（原版只复制 shared_experts，qwen3 系门控共享专家会丢——附带修复）
+- [x] src/dartmoq_hybridmoe.py：DartMoQHybridWrapper 加 bit_to_indices 参数
+- [x] src/dartmoq_utils.py：quant_layer_mix_precision 加 update_weight 参数（0-bit/turboquant 分支）；新增 collect_all_linears_recursive + quant_layer_mix_precision_wxa16（attention 递归收集含 MLA 嵌套、shared_expert/shared_experts 双结构、非 MoE 层标准 MLP 按 share 位量化）
+- [x] src/dartmoq_sequential.py：construct_moe 接线（use_wxa16 = --wxa16 或 --save-quantized；quant 分派；from_build_block 重组 + 旧结构清理；packed 路径要求 hybrid 模式）
+- [x] 新建 src/dartmoq_quant_io.py（save/load/restore/convert_to_wxa8/collect_metadata + qmeta 种子核对 + auto_map 自定义代码拷贝）
+- [x] src/run_dartmoq.py 加 `--wxa16`/`--save-quantized`；src/eval_dartmoq.py 加 `--load-quantized` + `--inference-quant-mode {wxa16,wxa8}`（位置参数自动识别量化目录）
 - [x] 验证 dsv1/dsv2/moon 自定义 modeling 的 device_map="meta" 加载兼容性（test/test_meta_skeleton.py，五模型全过）
 - [x] bf16 激活全链路验证（五个模型 checkpoint 为 bf16，qwen3.5 为 fp16——已单独验证 dtype 兼容）
 
@@ -100,7 +100,7 @@
 
 ### 已完成
 
-- [x] **CUDA graph decode 移植**（graph_decode.py + run.graph.sh）：wxa8 静态
+- [x] **CUDA graph decode 移植**（src/graph_decode.py + run.graph.sh）：wxa8 静态
   派发（DARTMOQ_STATIC_DISPATCH=1，设备端定形池 + whole 单步图）；transformers
   5.20 原生 modeling + StaticCache；mask native/buffer 双模式（native 失败自动
   换 buffer）；正确性三重门：闭环 greedy token 对拍（硬判据）+ teacher-forced
@@ -112,7 +112,7 @@
   永不可达 → 参考 top-1 幅度下 bf16 ulp 的 4 倍（div 记 eager_top1_exp，旧
   JSON 无键回落旧判据）；判定抽成 classify_b2_divergence，测试
   test/test_graph_b2_verdict.py 四组 PASS（nextafter 实测 bf16 间距锚定公式）
-- [x] **rebuttal 测速 bench**（bench_throughput.py + run.bench.sh）：ckpt GiB
+- [x] **rebuttal 测速 bench**（src/bench_throughput.py + run.bench.sh）：ckpt GiB
   分类分解 / eff bpw 含全部 metadata / 分相位峰值 VRAM / prefill L{16,128,2048}
   ×B{1,4} / decode 128/256 tok / MoE 分阶段耗时 / logits 一致性门；
   marker 断点续跑；已完成 8/20 格（dsv2×4、qwen3×4，全 PASS）
@@ -133,7 +133,7 @@
   是 bit-partition 实现通病，两模型同为 46–49%，五模型通吃），次线 triton
   768 维 shape 配置（qwen3 有效 162 vs dsv2 调过的 241 GFLOPS）
 - [x] **bench 20/20 全 PASS**（1102 三轮修复 → 1104.1 FRESH 全量重跑，
-  `FRESH=1 bash run.bench.sh` 清 marker 全量重测；logs_parser.py 新增 bench
+  `FRESH=1 bash run.bench.sh` 清 marker 全量重测；src/logs_parser.py 新增 bench
   日志解析，自动识别出表/csv/json/md）。1102 修复三连：
   ① olmoe `mlp_returns_tuple` 版本门控——meta 存值是 4.57 宿主约定非
   checkpoint 属性，5.x 宿主下按安装版本重判（adapters.py
@@ -160,7 +160,7 @@
   （parity 1.3e-3）/fidelity（双路由 bitwise）/毒注 A/B/守卫全过
   （test_moe_static_dispatch：小测 kernel 247→55，replay 0.300→0.068ms）；
   GPU 主流程 1104.2 重测：胶水 12.08→4.37ms、gap 2.9→1.45ms，DIFF 均判
-  tie-flip benign。工具：logs_parser.py 增 graph 日志解析、
+  tie-flip benign。工具：src/logs_parser.py 增 graph 日志解析、
   run.graph.sh/run.profile.sh 增 FRESH=1 清 marker
 
 ### 待办（调优路径，按性价比排）
@@ -172,7 +172,7 @@
   _wxa8_merged_kernel_gf，qwen3 162 vs dsv2 241 GFLOPS，追平估
   +~10 tok/s；test/test_p53_tune.py、test_wxa8_tune.py 就绪）
 - [ ] P1：baseline 对标格（bf16 原模型双卡 57GiB 可跑、单卡放不下本身是
-  卖点；NF4 需装 bitsandbytes——5090=sm_120 要新版）；bench_throughput.py
+  卖点；NF4 需装 bitsandbytes——5090=sm_120 要新版）；src/bench_throughput.py
   加 --baseline 加载分支（未写）
 - [ ] P1：graph 数字扩展（2bpw 档；GRAPH=1 bash run.bench.sh 或
   run.graph.sh CKPTS 加行）
@@ -238,22 +238,22 @@
 
 ```bash
 # 1. 量化 + 保存真实量化参数（--save-quantized 自动启用 WxA16 真量化路径）
-python run_dartmoq.py models/OLMoE-1B-7B-0924-Instruct wikitext2 \
+python src/run_dartmoq.py models/OLMoE-1B-7B-0924-Instruct wikitext2 \
     --nsamples 32 --slices 4 --quant-scheme global-a8s4m2bpw \
     --rank-mode turboquant_innerproduct --quantmode turboquant \
     --save-quantized ./quant_ckpt_olmoe
 
 # 2. 加载量化 checkpoint 直接推理（wxa16：fp16 激活）
-python eval_dartmoq.py --load-quantized ./quant_ckpt_olmoe --inference-quant-mode wxa16
+python src/eval_dartmoq.py --load-quantized ./quant_ckpt_olmoe --inference-quant-mode wxa16
 
 # 3. wxa8（int8 激活，同一份 checkpoint）
-python eval_dartmoq.py --load-quantized ./quant_ckpt_olmoe --inference-quant-mode wxa8
+python src/eval_dartmoq.py --load-quantized ./quant_ckpt_olmoe --inference-quant-mode wxa8
 
 # 4. fp16 基线对比
-python eval_dartmoq.py models/OLMoE-1B-7B-0924-Instruct
+python src/eval_dartmoq.py models/OLMoE-1B-7B-0924-Instruct
 
 # 5. 大模型用 sequential + standby 模式
-python eval_dartmoq.py --load-quantized ./quant_ckpt_dsv2 --sequential-eval --standby-cpu
+python src/eval_dartmoq.py --load-quantized ./quant_ckpt_dsv2 --sequential-eval --standby-cpu
 
 # 6. 端到端 bench（按目标模型形状）
 python turboquant_utils/test_triton_mp_moe_e2e_bench.py \
@@ -271,5 +271,5 @@ wxa8 eval 捂热磁盘缓存。
 ## 测试约定
 
 - 小测试自己跑：`conda run -n dart312 python test/xxx.py`；HF 数据集离线 `export HF_DATASETS_OFFLINE=1`
-- 全模型主流程（run_dartmoq.py / eval_dartmoq.py）不自动跑，由本人手动测试，每次开发后提供手动命令
+- 全模型主流程（src/run_dartmoq.py / src/eval_dartmoq.py）不自动跑，由本人手动测试，每次开发后提供手动命令
 - git 提交均由本人手动操作

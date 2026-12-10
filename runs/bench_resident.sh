@@ -6,7 +6,7 @@
 #   ./bench_resident.sh --model /mnt/new1t/models/OLMoE-1B-7B-0924-Instruct \
 #       --ckpt quant_ckpt/olmoe-2bpw-s1 --variant fusion-down-store --batch 4 \
 #       --out /tmp/res_b4.json
-# 其余参数(如 --samples/--repeats)原样透传给 benchmark_resident_gpu.py。
+# 其余参数(如 --samples/--repeats)原样透传给 src/benchmark_resident_gpu.py。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,7 +30,7 @@ INPUTS=${INPUTS:-/home/daodao/bench/inputs_olmoe.pt}
 WIKI=${WIKI:-/home/daodao/data_wikitext2-parquet}
 
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-max_split_size_mb:128}
-exec $PY benchmark_resident_gpu.py run \
+exec $PY src/benchmark_resident_gpu.py run \
   --model "$MODEL" --quantized-dir "$CKPT" --mode "$MODE" --variant "$VARIANT" \
   --batch-size "$BATCH" --wikitext2-path "$WIKI" \
   --inputs-file "$INPUTS" \

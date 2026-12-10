@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from typing import Dict, List, Set, Tuple
 
 # Add parent directory to path to import dp_utils
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 from dp_utils import extrapolate_0bit_loss_fix, extrapolate_0bit_loss, compute_r_squared_for_rates
 
 INTERMEDIATE_RESULT_DIR = "intermediate_result"

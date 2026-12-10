@@ -36,7 +36,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, FixedLocator, NullFormatter
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 # ---- 已验证的参考色板（dataviz reference palette，固定顺序，不轮换）----
 SERIES_STYLE = {

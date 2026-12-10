@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# graph replay 逐 kernel profile（profile_graph_decode.py 的驱动）。
+# graph replay 逐 kernel profile（src/profile_graph_decode.py 的驱动）。
 # 目的：qwen3-1bpw wxa8 28.4ms/step 的逐 kernel 归因，决定调优走 kernel
 # 效率还是 kernel 数量（见 papers/inference_bench_1031.md 的调优路径）。
 #
@@ -46,13 +46,13 @@ for entry in $CKPTS; do
     echo "profile: ckpt=${tag} mode=wxa8 mask=native"
     echo "start: $(date '+%Y-%m-%d %H:%M:%S')"
     echo "==============================================================="
-    if python profile_graph_decode.py --quant-dir "$qdir" --mode wxa8 \
+    if python src/profile_graph_decode.py --quant-dir "$qdir" --mode wxa8 \
         --prompt-len 128 $extra; then
         touch "logs/profile_done/${mtag}"
     else
         total_fail=$((total_fail + 1))
         echo "!!! FAILED (native mask): ${mtag} — 换 --mask-mode buffer 重试"
-        if python profile_graph_decode.py --quant-dir "$qdir" --mode wxa8 \
+        if python src/profile_graph_decode.py --quant-dir "$qdir" --mode wxa8 \
             --prompt-len 128 --mask-mode buffer $extra; then
             touch "logs/profile_done/${mtag}"
         else

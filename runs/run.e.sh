@@ -24,40 +24,40 @@ MOE_BPW=1
 
 # OLMoE-1B-7B
 echo "################ olmoe fp16 ################"
-python eval_dartmoq.py "$HOME/models/OLMoE-1B-7B-0924-Instruct/" --standby-cpu
+python src/eval_dartmoq.py "$HOME/models/OLMoE-1B-7B-0924-Instruct/" --standby-cpu
 echo "################ olmoe wxa16 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/olmoe-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/olmoe-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
 echo "################ olmoe wxa8 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/olmoe-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/olmoe-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
 
 # DeepSeekMoE-v1 16B
 echo "################ dsv1 fp16 ################"
-python eval_dartmoq.py "$HOME/models/deepseek-moe-16b-base/" --standby-cpu
+python src/eval_dartmoq.py "$HOME/models/deepseek-moe-16b-base/" --standby-cpu
 echo "################ dsv1 wxa16 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/dsv1-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/dsv1-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
 echo "################ dsv1 wxa8 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/dsv1-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/dsv1-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
 
 # DeepSeek-V2-Lite
 echo "################ dsv2 fp16 ################"
-python eval_dartmoq.py "$HOME/models/DeepSeek-V2-Lite/" --standby-cpu
+python src/eval_dartmoq.py "$HOME/models/DeepSeek-V2-Lite/" --standby-cpu
 echo "################ dsv2 wxa16 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/dsv2-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/dsv2-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
 echo "################ dsv2 wxa8 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/dsv2-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/dsv2-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
 
 # Moonlight-16B-A3B
 echo "################ moon fp16 ################"
-python eval_dartmoq.py "$HOME/models/Moonlight-16B-A3B/" --standby-cpu
+python src/eval_dartmoq.py "$HOME/models/Moonlight-16B-A3B/" --standby-cpu
 echo "################ moon wxa16 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/moon-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/moon-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
 echo "################ moon wxa8 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/moon-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/moon-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
 
 # Qwen3-30B-A3B
 echo "################ qwen3-30b-a3b fp16 ################"
-python eval_dartmoq.py "$HOME/models/Qwen3-30B-A3B" --standby-cpu
+python src/eval_dartmoq.py "$HOME/models/Qwen3-30B-A3B" --standby-cpu
 echo "################ qwen3-30b-a3b wxa16 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/qwen3-30b-a3b-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/qwen3-30b-a3b-${MOE_BPW}bpw" --inference-quant-mode wxa16 --sequential-eval
 echo "################ qwen3-30b-a3b wxa8 ################"
-python eval_dartmoq.py --load-quantized "$CKPT/qwen3-30b-a3b-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval
+python src/eval_dartmoq.py --load-quantized "$CKPT/qwen3-30b-a3b-${MOE_BPW}bpw" --inference-quant-mode wxa8 --sequential-eval

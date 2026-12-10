@@ -31,7 +31,7 @@ import torch
 import torch.nn as nn
 
 # Make sibling modules importable when run as a script.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from data_utils import get_loaders
 from dartmoq_utils import analyze_experts_activation

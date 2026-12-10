@@ -4,8 +4,8 @@
 # --save-quantized 自动启用 packed 真量化路径（MoE 按 bit 分桶 + attention/shared 8bit，
 # 落盘 safetensors + meta.json），量化完成后 run_dartmoq 会继续跑 wikitext2/c4 PPL
 # eval 验证 packed 路径数值。加载推理见：
-#   python eval_dartmoq.py --load-quantized <dir> --inference-quant-mode wxa16
-#   python eval_dartmoq.py --load-quantized <dir> --inference-quant-mode wxa8
+#   python src/eval_dartmoq.py --load-quantized <dir> --inference-quant-mode wxa16
+#   python src/eval_dartmoq.py --load-quantized <dir> --inference-quant-mode wxa8
 # 主流程环境建议 cmoe311（transformers 4.57.5，与 ModuleList 格式 checkpoint 匹配）。
 
 # 主流程必须用 cmoe311（transformers 4.57.5）：dart312 的 transformers 5.x 专家为
@@ -26,20 +26,20 @@ RANK_MODE="turboquant_innerproduct"
 
 # # OLMoE-1B-7B
 # modelname="$HOME/models/OLMoE-1B-7B-0924-Instruct/"
-# python run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/olmoe-${MOE_BPW}bpw"
+# python src/run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/olmoe-${MOE_BPW}bpw"
 
 # # DeepSeekMoE-v1 16B
 # modelname="$HOME/models/deepseek-moe-16b-base/"
-# python run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/dsv1-${MOE_BPW}bpw"
+# python src/run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/dsv1-${MOE_BPW}bpw"
 
 # DeepSeek-V2-Lite
 modelname="$HOME/models/DeepSeek-V2-Lite/"
-python run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/dsv2-${MOE_BPW}bpw"
+python src/run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/dsv2-${MOE_BPW}bpw"
 
 # # Moonlight-16B-A3B
 # modelname="$HOME/models/Moonlight-16B-A3B/"
-# python run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/moon-${MOE_BPW}bpw"
+# python src/run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/moon-${MOE_BPW}bpw"
 
 # # Qwen3-30B-A3B
 # modelname="$HOME/models/Qwen3-30B-A3B"
-# python run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/qwen3-30b-a3b-${MOE_BPW}bpw"
+# python src/run_dartmoq.py $modelname wikitext2 --slices 8 --nsamples 64 --rank-mode $RANK_MODE --quant-scheme $SCHEME --quantmode turboquant --standby-layer-cpu --save-quantized "quant_ckpt/qwen3-30b-a3b-${MOE_BPW}bpw"

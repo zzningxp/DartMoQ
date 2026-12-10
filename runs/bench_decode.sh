@@ -29,9 +29,9 @@ done
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-max_split_size_mb:128}
 
 if [ "$PATH_SEL" = graph ]; then
-  # 作者路径: 整步 CUDA graph decode(graph_decode.py, B1, 忽略 --variant/--batch)
+  # 作者路径: 整步 CUDA graph decode(src/graph_decode.py, B1, 忽略 --variant/--batch)
   OUT=${OUT:-/tmp/graph_decode_p${PLEN}.json}
-  exec $PY graph_decode.py --base-model "$MODEL" --quant-dir "$CKPT" --mode "$MODE" \
+  exec $PY src/graph_decode.py --base-model "$MODEL" --quant-dir "$CKPT" --mode "$MODE" \
     --prompt-len "$PLEN" --out "$OUT" "${EXTRA[@]}"
 fi
 
@@ -44,6 +44,6 @@ print(json.loads(Path(sys.argv[1]).with_suffix('.json').read_text())['token_sha2
 PYEOF
 )
 OUT=${OUT:-/tmp/decode_${VARIANT}_b${BATCH}_p${PLEN}.json}
-exec $PY bench_decode.py --model "$MODEL" --quantized-dir "$CKPT" --mode "$MODE" \
+exec $PY src/bench_decode.py --model "$MODEL" --quantized-dir "$CKPT" --mode "$MODE" \
   --variant "$VARIANT" --batch "$BATCH" --prompt-length "$PLEN" \
   --prompts-file "$PROMPTS" --prompt-sha256 "$SHA" --results-json "$OUT" "${EXTRA[@]}"

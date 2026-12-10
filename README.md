@@ -439,7 +439,7 @@ Wall time (wikitext2 + c4, seconds):
 
 ### Generation Throughput, VRAM & CUDA Graph Decode
 
-`runs/run.bench.sh` (→ `bench_throughput.py`) measures reviewer-grade generation metrics per checkpoint × mode with a logits-consistency guard: checkpoint size in GiB with category breakdown (MoE packed / attn+shared packed / fp16 residual), effective bpw including all quantization metadata, per-phase peak VRAM (after-load / warmup / prefill / decode), and a prefill (L∈{16,128,2048} × B∈{1,4}) + decode (128/256 tokens × B∈{1,4}) latency/throughput grid, plus a per-stage MoE timing breakdown. Progressively resumable via markers in `logs/bench_done/`. Full tables: `papers/inference_bench_1031.md`. Highlights (RTX 5090, transformers 5.20 native modeling):
+`runs/run.bench.sh` (→ `src/bench_throughput.py`) measures reviewer-grade generation metrics per checkpoint × mode with a logits-consistency guard: checkpoint size in GiB with category breakdown (MoE packed / attn+shared packed / fp16 residual), effective bpw including all quantization metadata, per-phase peak VRAM (after-load / warmup / prefill / decode), and a prefill (L∈{16,128,2048} × B∈{1,4}) + decode (128/256 tokens × B∈{1,4}) latency/throughput grid, plus a per-stage MoE timing breakdown. Progressively resumable via markers in `logs/bench_done/`. Full tables: `papers/inference_bench_1031.md`. Highlights (RTX 5090, transformers 5.20 native modeling):
 
 | ckpt | ckpt GiB | eff. bpw (incl. metadata) | peak VRAM | decode B1 (wxa8) |
 |---|---|---|---|---|
@@ -447,7 +447,7 @@ Wall time (wikitext2 + c4, seconds):
 | Qwen3-30B-A3B 2 bpw | 9.34 | 2.626 | 11.48 GiB | 82.6 ms/step, 12.1 tok/s |
 | DSv2-Lite 1 bpw | 3.58 | 1.960 | 4.77 GiB | 41.8 ms/step, 23.9 tok/s |
 
-The eager numbers above use the default host-orchestrated dispatch. `runs/run.graph.sh` (→ `graph_decode.py`) additionally captures one decode step as a CUDA graph via the device-side static dispatch (`DARTMOQ_STATIC_DISPATCH=1`, WxA8 only), with closed-loop token-match and a bf16-ulp tie-flip divergence gate: DeepSeek-V2-Lite 48.6→17.4 ms (2.78×, 57.2 tok/s), Qwen3-30B-A3B 1 bpw 79.1→28.4 ms (2.79×, 35.2 tok/s). `runs/run.profile.sh` (→ `profile_graph_decode.py`) wraps the replay in `torch.profiler` for per-kernel attribution (kernel-efficiency vs kernel-count tuning decisions).
+The eager numbers above use the default host-orchestrated dispatch. `runs/run.graph.sh` (→ `src/graph_decode.py`) additionally captures one decode step as a CUDA graph via the device-side static dispatch (`DARTMOQ_STATIC_DISPATCH=1`, WxA8 only), with closed-loop token-match and a bf16-ulp tie-flip divergence gate: DeepSeek-V2-Lite 48.6→17.4 ms (2.78×, 57.2 tok/s), Qwen3-30B-A3B 1 bpw 79.1→28.4 ms (2.79×, 35.2 tok/s). `runs/run.profile.sh` (→ `src/profile_graph_decode.py`) wraps the replay in `torch.profiler` for per-kernel attribution (kernel-efficiency vs kernel-count tuning decisions).
 
 ### End-to-End Optimization: Quantitative Results (RTX 5090)
 
@@ -472,7 +472,7 @@ At large batch the kernel is bandwidth-bound and packed mixed-precision weights 
 
 Two attribution results matter more than the headline: (i) **tensor cores account for only ±2%** of the pooled-executor gain — the speedup comes from task organization (fewer, larger launches), not from low bitwidth or TC; (ii) the pooled/graph paths are **not bit-exact** (structure and top-1 match, logits deviate), so they are reported separately from the strictly equivalent optimizations (down-store, tile autotuning, hot-path pruning).
 
-**Offline tile autotuning** (`tune_wxa8.py`, 209 real shapes traced → 142 reconfigured): kernel-level median **1.060×**, mean 1.093×, max 1.521×, **zero regressions**; end-to-end resident B32 rises 37,805 → **44,412 tok/s (+17.5%)** on the champion variant. The tuned table is bound to GPU/capability/torch/CUDA/Triton versions plus kernel-file hashes, and must be searched per protocol × checkpoint granularity: it is a **net loss on decode** and a net loss when an s1 table is reused for an s8 checkpoint.
+**Offline tile autotuning** (`src/tune_wxa8.py`, 209 real shapes traced → 142 reconfigured): kernel-level median **1.060×**, mean 1.093×, max 1.521×, **zero regressions**; end-to-end resident B32 rises 37,805 → **44,412 tok/s (+17.5%)** on the champion variant. The tuned table is bound to GPU/capability/torch/CUDA/Triton versions plus kernel-file hashes, and must be searched per protocol × checkpoint granularity: it is a **net loss on decode** and a net loss when an s1 table is reused for an s8 checkpoint.
 
 **Checkpoint granularity sensitivity** (`slices=1` vs `slices=8`, OLMoE 2 bpw):
 
@@ -531,7 +531,7 @@ conda activate dartmoq
 ### Basic Command
 
 ```bash
-python run_dartmoq.py \
+python src/run_dartmoq.py \
     <model_path> \
     <dataset> \
     [--slices N] \
@@ -654,7 +654,7 @@ Disable with `--disable-0bit-prune` for pure-quantization ablation.
 
 ```bash
 # TurboQuant version (recommended for best quality)
-python run_dartmoq.py \
+python src/run_dartmoq.py \
     $MODEL_PATH \
     wikitext2 \
     --slices 8 \
@@ -665,7 +665,7 @@ python run_dartmoq.py \
     --eval-zero
 
 # GPTQ version
-python run_dartmoq.py \
+python src/run_dartmoq.py \
     $MODEL_PATH \
     wikitext2 \
     --slices 8 \
@@ -680,7 +680,7 @@ python run_dartmoq.py \
 
 ```bash
 # TurboQuant with IPE sensitivity + global DP (full DartMoQP)
-python run_dartmoq.py \
+python src/run_dartmoq.py \
     $MODEL_PATH \
     wikitext2 \
     --slices 8 \
@@ -691,7 +691,7 @@ python run_dartmoq.py \
     --eval-zero
 
 # GPTQ with global DP
-python run_dartmoq.py \
+python src/run_dartmoq.py \
     $MODEL_PATH \
     wikitext2 \
     --slices 8 \
@@ -791,12 +791,12 @@ Parses Slurm log files into aligned benchmark rows:
 
 ```bash
 # Plain text output
-python logs_parser.py slurm-*.out
+python src/logs_parser.py slurm-*.out
 
 # CSV / JSON / Markdown output
-python logs_parser.py --format csv slurm-*.out
-python logs_parser.py --format json slurm-*.out
-python logs_parser.py --format md slurm-*.out
+python src/logs_parser.py --format csv slurm-*.out
+python src/logs_parser.py --format json slurm-*.out
+python src/logs_parser.py --format md slurm-*.out
 ```
 
 Extracts model configuration, perplexity results, zero-shot task metrics, runtime, and error status.

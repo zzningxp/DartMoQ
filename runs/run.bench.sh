@@ -3,7 +3,7 @@
 # 推理速度数据采集（rebuttal 评审要求口径），用已存的 quant_ckpt/*-s1
 # 十个 checkpoint（5 模型 x {1bpw, 2bpw}），不重新量化。
 #
-# 每格报（bench_throughput.py）：
+# 每格报（src/bench_throughput.py）：
 #   - checkpoint GB（按类别分解：MoE packed / attn+shared packed / fp16 残余）
 #   - 含 scales/codebook/norms/mask 等全部 metadata 的 effective bpw
 #   - 分相位峰值推理显存（after_load/warmup/prefill/decode 各档 + overall peak）
@@ -12,12 +12,12 @@
 # 用法：bash run.bench.sh；断点续跑 marker 在 logs/bench_done/
 #   （<模型>_<bpw>_<mode>）。FRESH=1 bash run.bench.sh 先清空全部 marker
 #   从头跑完 20 格（完整重测到新 log 用这个）。GRAPH=1 bash run.bench.sh
-#   额外跑 graph_decode.py（wxa8 CUDA graph decode，作为加速 decode 的
+#   额外跑 src/graph_decode.py（wxa8 CUDA graph decode，作为加速 decode 的
 #   补充数字；失败不影响 bench 主结果）。
 #
 # 完整重跑示例（约 4-6h，每格 load+warmup+网格 约 10-20 min）：
 #   FRESH=1 nohup bash run.bench.sh > logs/1102.2.full.bench.log 2>&1 &
-#   （完成后 logs_parser.py 解析该 log 即得 20 格全表）
+#   （完成后 src/logs_parser.py 解析该 log 即得 20 格全表）
 
 . /home/daodao/anaconda3/etc/profile.d/conda.sh
 conda activate dart312
@@ -82,7 +82,7 @@ for entry in $CKPTS; do
         echo "bench: ckpt=${tag} mode=${MODE}"
         echo "start: $(date '+%Y-%m-%d %H:%M:%S')"
         echo "==============================================================="
-        if python bench_throughput.py --quant-dir "$qdir" --mode $MODE \
+        if python src/bench_throughput.py --quant-dir "$qdir" --mode $MODE \
             --prefill-lens $PREFILL_LENS --batch-sizes $BATCH_SIZES \
             --decode-tokens $DECODE_TOKENS $extra; then
             touch "logs/bench_done/${mtag}"
@@ -99,7 +99,7 @@ for entry in $CKPTS; do
         fi
         if [ "$GRAPH" = "1" ] && [ "$MODE" = "wxa8" ]; then
             echo "--- graph_decode (aux) ${tag} ---"
-            python graph_decode.py --quant-dir "$qdir" --mode wxa8 \
+            python src/graph_decode.py --quant-dir "$qdir" --mode wxa8 \
                 || echo "!!! graph_decode FAILED: ${tag} (aux only)"
         fi
     done

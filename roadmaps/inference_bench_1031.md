@@ -10,12 +10,12 @@
     `results/throughput_*.json`；此前分轮 `logs/1031.e4b2_bench.log`（8 格）、
     `logs/1102.1.bench.log`（三轮修复，见 roadmap 阶段 5）。marker
     `logs/bench_done/`，入口 `run.bench.sh`（`FRESH=1` 清 marker 全量重跑）；
-    `logs_parser.py` 自动识别 bench/graph 日志出表（csv/json/md）
+    `src/logs_parser.py` 自动识别 bench/graph 日志出表（csv/json/md）
   - graph：`logs/1104.2.graph_qwen3.log`（P0 后，50.9 tok/s）+
     `results/graph_decode_qwen3-30b-a3b_wxa8_9496c4b+_261104_154540.json`；
     此前 `logs/1031.graph_qwen3.log`（P0 前 35.2）。入口 `run.graph.sh`
-    （`graph_decode.py`，`FRESH=1` 清 marker 重跑）
-  - profile：`run.profile.sh`（`profile_graph_decode.py`）→
+    （`src/graph_decode.py`，`FRESH=1` 清 marker 重跑）
+  - profile：`run.profile.sh`（`src/profile_graph_decode.py`）→
     `results/profile_graph_{qwen3-30b-a3b,deepseek-v2-lite}_wxa8_1101_*.json`
     （P0 前）+ `profile_graph_qwen3-30b-a3b_wxa8_1104_155112.json`（P0 后）
 - 状态（2026-11-04）：bench **20/20 格全 PASS**（1104 全量重跑，一致性检查
@@ -106,7 +106,7 @@ wxa8 长序列 prefill 比 wxa16 快 26–40%（B4 档放大最明显）。
 
 ## graph replay 逐 kernel profile（1101 P0 前 / 1104.2 P0 后）
 
-`profile_graph_decode.py`（torch profiler，graph replay 内 32 步平均），
+`src/profile_graph_decode.py`（torch profiler，graph replay 内 32 步平均），
 qwen3-1bpw / dsv2-1bpw，wxa8：
 
 | 桶 | qwen3（1101，P0 前） | **qwen3（1104.2，P0 后）** | deepseek-v2-lite（1101） |
@@ -162,7 +162,7 @@ prompt 128 × 256 步、graph replay 18.0 ms/step）。与本项目 qwen3-30b-a3
    `test/test_p53_tune.py`、`test_wxa8_tune.py` 就绪，估 +~10 tok/s
 3. **对标基线格**：bf16 原模型（qwen3 57GiB 双卡可跑、单卡放不下——显存
    卖点句；prefill 2048×4 有 OOM 风险）；NF4 需 bitsandbytes 新版
-   （sm_120）。`bench_throughput.py --baseline` 分支（未写）
+   （sm_120）。`src/bench_throughput.py --baseline` 分支（未写）
 4. **graph 数字扩展**：2bpw 档 + 其余模型（`GRAPH=1 bash run.bench.sh` 或
    run.graph.sh CKPTS 加行）
 5. （可选）qwen3 teacher-forced parity 6.5 的 kernel 排序对齐观察项
@@ -172,7 +172,7 @@ prompt 128 × 256 步、graph replay 18.0 ms/step）。与本项目 qwen3-30b-a3
 ## 其它事实备查
 
 - bench decode 为 **eager host 编排路径**（未设 DARTMOQ_STATIC_DISPATCH，
-  bench_throughput.py:635 有 env 探针可证）；graph_decode.py 自设
-  `DARTMOQ_STATIC_DISPATCH=1`（graph_decode.py:263），仅 wxa8
+  src/bench_throughput.py:635 有 env 探针可证）；src/graph_decode.py 自设
+  `DARTMOQ_STATIC_DISPATCH=1`（src/graph_decode.py:263），仅 wxa8
 - qwen3-30b bf16 单卡不可用（57GiB>32GiB）；ours 1bpw 峰值 7.89GiB 单卡可跑
 - run.graph.sh mask 默认 native，失败自动换 buffer 补跑（本次 native 直接过）
