@@ -341,7 +341,7 @@ Two checks on DeepSeekMoE-v2-Lite at 1.0 bpw (IPE-TQ-DP), with cold caches:
 | WikiText2, seeds 42–45 (mean ± std) | 8.82 ± 0.15 | 18.64 ± 0.18 |
 | C4, seed 42 | 12.08 | 14.39 |
 
-The calibration seed moves PPL by ~1–2% relative; switching the calibration domain moves error in the expected direction (in-domain C4 improves 18.64→14.39, out-of-domain WikiText2 degrades 8.82→12.08), i.e. the allocation follows the calibration distribution but does not collapse without it.
+The calibration seed moves PPL by ≈1–2% relative; switching the calibration domain moves error in the expected direction (in-domain C4 improves 18.64→14.39, out-of-domain WikiText2 degrades 8.82→12.08), i.e. the allocation follows the calibration distribution but does not collapse without it.
 
 ---
 
@@ -433,7 +433,7 @@ Wall time (wikitext2 + c4, seconds):
 | Moonlight-16B-A3B | 178.7 | 188.2 / 158.7 | 181.4 / 154.9 |
 | Qwen3-30B-A3B | 377.5 | 256.0 / 225.2 | 244.0 / 217.6 |
 
-- 1 bpw keeps the packed path's inference speed (0-bit pruning removes whole micro-experts from the compute path) while cutting checkpoint size by ~30% versus 2 bpw; FP16 wall time varies a few seconds between runs.
+- 1 bpw keeps the packed path's inference speed (0-bit pruning removes whole micro-experts from the compute path) while cutting checkpoint size by ≈30% versus 2 bpw; FP16 wall time varies a few seconds between runs.
 - Quantization-time vs load-time PPL agreement to 3 decimals also holds at 1 bpw (e.g. DSv2-Lite 9.2610 vs 9.2612, Moonlight 17.0465 vs 17.0474).
 - Moonlight stays the outlier at both bitrates: 1 bpw WxA16 c4 (112s) remains above the FP16 baseline (88s), consistent with its dispersed c4 routing — same optimization target as above.
 
@@ -457,10 +457,10 @@ The paper does not make quantitative speed claims; the numbers below are measure
 
 | Setting | B1 | B4 | B32 |
 |---|---|---|---|
-| BF16 | — | ~36.7k tok/s | ~41.0k tok/s |
+| BF16 | — | ≈36.7k tok/s | ≈41.0k tok/s |
 | Mixed precision + execution optimizations | 20.6k tok/s | **40.7k tok/s** | **44.4k tok/s** |
 
-At large batch the kernel is bandwidth-bound and packed mixed-precision weights read ~1/3 of the BF16 bytes, so the quantized path runs **+8~11% faster than BF16** at B4/B32 while resident VRAM drops from **14.0 GiB to 5.0 GiB (−64%)**. At 1 bpw the same stack reaches ~47.8k tok/s (B4), confirming that bitwidth is not the speed bottleneck.
+At large batch the kernel is bandwidth-bound and packed mixed-precision weights read ≈1/3 of the BF16 bytes, so the quantized path runs **+8–11% faster than BF16** at B4/B32 while resident VRAM drops from **14.0 GiB to 5.0 GiB (−64%)**. At 1 bpw the same stack reaches ≈47.8k tok/s (B4), confirming that bitwidth is not the speed bottleneck.
 
 **Decode** (P32 prompt → 128 generated tokens; larger is better):
 
@@ -485,7 +485,7 @@ Finer slicing fragments the compute (more, narrower tasks) and only converges at
 
 **Quality cost at the same operating points** (same eval harness, WikiText2 PPL): 2 bpw is **+5%** over BF16 (1.40 vs 1.34); at 1 bpw the cost is model-dependent (+29% OLMoE, +5% Qwen3-30B-A3B relative to its own 2 bpw). These are quantization-quality costs, independent of the execution optimizations above.
 
-*Measurement discipline*: resident and offload protocols are never mixed into one ratio; single-case repeatability is ~1.7% median spread, cross-run 0.7–3.2%, so differences below 2% are not treated as conclusions.
+*Measurement discipline*: resident and offload protocols are never mixed into one ratio; single-case repeatability is ≈1.7% median spread, cross-run 0.7–3.2%, so differences below 2% are not treated as conclusions.
 
 
 ---
@@ -521,7 +521,7 @@ conda activate dartmoq
 ### Hardware
 
 - **GPU**: NVIDIA RTX 5090 (32GB VRAM) or equivalent
-- Qwen3-30B-A3B quantization: ~2.5 hours on a single RTX 5090
+- Qwen3-30B-A3B quantization: ≈2.5 hours on a single RTX 5090
 - Layer-wise quantization with intermediate memory release enables large models on consumer GPUs
 
 ---
@@ -610,8 +610,8 @@ Format: `global-bpw-a{A}s{S}m{BPW}` — global DP with monotonic non-increasing 
 - `BPW`: target average bits per weight for routed experts (can be fractional)
 
 **Important**: bpw values refer to weight bits only, not including quantization parameter overhead:
-- GPTQ: ~0.25 bpw overhead (groupsize=128)
-- TurboQuant: ~0.252 bpw overhead
+- GPTQ: ≈0.25 bpw overhead (groupsize=128)
+- TurboQuant: ≈0.252 bpw overhead
 
 All methods use groupsize=128. Actual total bpw ≈ `target_bpw + 0.25` (GPTQ) or `target_bpw + 0.252` (TurboQuant).
 
@@ -818,7 +818,7 @@ If you use DartMoQP in your research, please cite:
 ```bibtex
 @inproceedings{dartmoqp2027,
   title={DartMoQP: A Unified Framework for Mixed-Precision Quantization and Pruning of Mixture-of-Experts Models},
-  author={Zhang, Zhaoning and ...},
+  author={Zhang, Zhaoning and Wang, Jiahui and Li, Zhongxing and Qiao, Peng and Zhang, Libo},
   booktitle={Proceedings of the AAAI Conference on Artificial Intelligence},
   year={2027}
 }
