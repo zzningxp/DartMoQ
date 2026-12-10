@@ -6,7 +6,7 @@ This module implements the analysis for comparing three quantization schemes:
 3. high-sensitivity-low-bit (12222223): top 1/8 1bit, bottom 1/8 3bit, middle 2bit
 
 Usage:
-    python viz/mp_seed_stability.py --model deepseek-v1-moe-16b --layers 17 18 --num-experts 4 --num-seeds 16
+    python src/viz/mp_seed_stability.py --model deepseek-v1-moe-16b --layers 17 18 --num-experts 4 --num-seeds 16
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from turboquant_utils.quantize import turboquant_quantize
 from viz._cache_io import (

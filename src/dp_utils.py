@@ -17,7 +17,7 @@ def compute_r_squared_for_rates(rates: Dict[int, List[np.ndarray]]) -> Dict[str,
     """
     Compute mean and median R² (coefficient of determination) for log-quadratic fit across all neurons in a layer.
 
-    This function is aligned with the R² calculation in viz/bit_loss_fit.py to ensure consistency.
+    This function is aligned with the R² calculation in src/viz/bit_loss_fit.py to ensure consistency.
 
     R² measures how well the log-quadratic model fits the loss vs bit-width data.
     High R² (close to 1.0) indicates reliable 0-bit extrapolation.
@@ -39,7 +39,7 @@ def compute_r_squared_for_rates(rates: Dict[int, List[np.ndarray]]) -> Dict[str,
         return {'mean': float('nan'), 'median': float('nan')}
 
     def compute_r_squared(x: np.ndarray, y: np.ndarray, p: float, q: float, r: float) -> float:
-        """Compute coefficient of determination (R²) for log-quadratic fit - aligned with viz/bit_loss_fit.py."""
+        """Compute coefficient of determination (R²) for log-quadratic fit - aligned with src/viz/bit_loss_fit.py."""
         if len(y) < 2:
             return np.nan
 
@@ -75,7 +75,7 @@ def compute_r_squared_for_rates(rates: Dict[int, List[np.ndarray]]) -> Dict[str,
             loss_array = np.array([expert_rates[b][i] for b in bits])
             positive_mask = loss_array > 0
 
-            # Perfect fit cases - aligned with viz/bit_loss_fit.py
+            # Perfect fit cases - aligned with src/viz/bit_loss_fit.py
             if positive_mask.sum() == 0:
                 all_r2_values.append(1.0)
                 continue
@@ -83,7 +83,7 @@ def compute_r_squared_for_rates(rates: Dict[int, List[np.ndarray]]) -> Dict[str,
                 all_r2_values.append(1.0)
                 continue
 
-            # Normal R² calculation - aligned with viz/bit_loss_fit.py
+            # Normal R² calculation - aligned with src/viz/bit_loss_fit.py
             if positive_mask.sum() >= 3:
                 try:
                     fit_bits = b_array[positive_mask]

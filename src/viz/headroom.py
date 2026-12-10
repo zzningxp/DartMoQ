@@ -9,8 +9,8 @@ reloaded.
 
 Usage
 -----
-    python -m viz.headroom                          # all models with cache
-    python -m viz.headroom --model olmoe-7b-1b
+    PYTHONPATH=src python -m viz.headroom                          # all models with cache
+    PYTHONPATH=src python -m viz.headroom --model olmoe-7b-1b
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ import numpy as np
 import torch
 
 # Make sibling modules importable when run as a script.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from viz._cache_io import (
     LayerSensitivity, apply_paper_style, discover_layers, discover_models,

@@ -495,7 +495,7 @@ Finer slicing fragments the compute (more, narrower tasks) and only converges at
 <img src="figs/multi_expert_sens_distribution_5models_b2.png" width="100%">
 <img src="figs/multi_expert_allocation_qwen3-30b-a3b_L1_3-2-1.png" width="100%">
 
-DartMoQP includes extensive visualization modules in the `viz/` directory. See the [Visualization Tools](#visualization-tools) section below for details.
+DartMoQP includes extensive visualization modules in the `src/viz/` directory. See the [Visualization Tools](#visualization-tools) section below for details.
 
 ---
 
@@ -735,9 +735,9 @@ To avoid redundant computation during parameter sweeps:
 
 ## Visualization Tools
 
-DartMoQP includes visualization modules in the `viz/` directory. All modules follow:
+DartMoQP includes visualization modules in the `src/viz/` directory. All modules follow:
 ```bash
-python -m viz.<module_name> --model <model_id_or_path> [--skip <panels>]
+PYTHONPATH=src python -m viz.<module_name> --model <model_id_or_path> [--skip <panels>]
 ```
 
 ### Motivation & Headroom

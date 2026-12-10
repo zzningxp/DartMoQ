@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Make sibling modules importable when run as a script.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from dp_utils import extrapolate_0bit_loss_fix
 from viz._cache_io import (

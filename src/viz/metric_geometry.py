@@ -29,8 +29,8 @@ All four panels source data from the cached sensitivity tensors. G.2 and G.4
 
 Usage
 -----
-    python -m viz.metric_geometry
-    python -m viz.metric_geometry --model olmoe-7b-1b --layer 8
+    PYTHONPATH=src python -m viz.metric_geometry
+    PYTHONPATH=src python -m viz.metric_geometry --model olmoe-7b-1b --layer 8
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from typing import Dict, List, Optional, Tuple
 import matplotlib.pyplot as plt
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from viz._cache_io import (
     LayerSensitivity, apply_paper_style, discover_layers, discover_models,

@@ -7,9 +7,9 @@ TurboQuant QR seeds affect raw up/gate/down quantization error when quantizing
 
 Usage
 -----
-    python -m viz.seed_stability --dry-run-targets
-    python -m viz.seed_stability --layers 17 --experts 2 --seeds 0 1
-    python -m viz.seed_stability --top-layers 3 --top-experts 1 --num-seeds 32
+    PYTHONPATH=src python -m viz.seed_stability --dry-run-targets
+    PYTHONPATH=src python -m viz.seed_stability --layers 17 --experts 2 --seeds 0 1
+    PYTHONPATH=src python -m viz.seed_stability --top-layers 3 --top-experts 1 --num-seeds 32
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dartmoq_utils import construct_experts_by_rates
 from turboquant_utils.quantize import turboquant_quantize

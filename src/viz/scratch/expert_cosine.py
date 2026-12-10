@@ -3,7 +3,7 @@
 TurboQuant 低比特量化后，如果把 top-sensitive neuron 恢复为 fp16，
 expert 局部输出方向是否会更接近原始 fp16 输出。
 
-python viz/expert_cosine.py \
+python src/viz/expert_cosine.py \
     --model "$modelname" \
     --rank-mode turboquant_innerproduct \
     --quantmode turboquant \
@@ -33,7 +33,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-DARTMOQ_ROOT = Path(__file__).resolve().parents[1]
+DARTMOQ_ROOT = Path(__file__).resolve().parents[2]
 if str(DARTMOQ_ROOT) not in sys.path:
     sys.path.insert(0, str(DARTMOQ_ROOT))
 

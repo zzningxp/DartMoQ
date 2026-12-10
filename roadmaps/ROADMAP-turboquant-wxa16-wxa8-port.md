@@ -124,7 +124,7 @@
 - [x] run.bench.sh 加第三列 flags：dsv1/moon 带 --trust-remote-code
   （DeepseekForCausalLM 无 5.20 原生支持；1102 更新：moon 改走 5.20 原生
   deepseek_v3 去掉该 flag，见下）
-- [x] 仓库清理：e4_alloc_baselines.py 移 viz/（root 路径插入 + REPO 提升，
+- [x] 仓库清理：e4_alloc_baselines.py 移 src/viz/（root 路径插入 + REPO 提升，
   test/run.e4.sh 同步；selftest ALL OK）
 - [x] **graph replay 逐 kernel profile**（2026-11-01，run.profile.sh）：
   qwen3 27.4ms/step（elementwise 胶水 12.08ms/49%，8521 launch/步，全步

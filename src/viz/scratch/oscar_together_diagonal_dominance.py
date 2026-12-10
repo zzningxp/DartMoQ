@@ -10,7 +10,7 @@ This script:
 5. Plots diagonal element distribution for full matrix and sorted blocks
 
 Usage:
-  python viz/oscar_together_residual_verify.py --model deepseek-moe-16b --layers 26
+  python src/viz/oscar_together_residual_verify.py --model deepseek-moe-16b --layers 26
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def print_timestamp(message: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {message}")
 
 # Make sibling modules importable when run as a script
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from data_utils import get_loaders
 from eval_dartmoq import load_model

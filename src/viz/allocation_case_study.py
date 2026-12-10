@@ -10,10 +10,10 @@ strategies:
 
 Usage
 -----
-    python -m viz.allocation_case_study                    # all models (PNG)
-    python -m viz.allocation_case_study --model dsv1      # one model (PNG)
-    python -m viz.allocation_case_study --pdf             # save as PDF
-    python -m viz.allocation_case_study --svg             # save as SVG
+    PYTHONPATH=src python -m viz.allocation_case_study                    # all models (PNG)
+    PYTHONPATH=src python -m viz.allocation_case_study --model dsv1      # one model (PNG)
+    PYTHONPATH=src python -m viz.allocation_case_study --pdf             # save as PDF
+    PYTHONPATH=src python -m viz.allocation_case_study --svg             # save as SVG
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from matplotlib.colors import ListedColormap
 from matplotlib.patches import Rectangle
 
 # Make sibling modules importable when run as a script.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 OUT_ROOT = "plot/allocation_case_study"
 DATA_ROOT = "logs/allocation_case_study"

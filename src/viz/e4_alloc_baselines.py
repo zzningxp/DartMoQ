@@ -42,9 +42,9 @@ import argparse
 import runpy
 import numpy as np
 
-# viz 约定：脚本可从仓库根 `python viz/e4_alloc_baselines.py` 直跑，
+# viz 约定：脚本可从仓库根 `python src/viz/e4_alloc_baselines.py` 直跑，
 # 根目录模块（dp_utils 及 runpy 顺跑的 run_dartmoq.py 的导入）由此可达
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dp_utils import get_unified_sorted_idx_general
 

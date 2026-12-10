@@ -36,7 +36,7 @@ class ProfileTests(unittest.TestCase):
     def test_both_updated_kernels_expose_the_required_interfaces_in_source(self):
         root = Path(__file__).resolve().parents[1]
         for mode, filename in (("wxa8", "triton_kernels_a8.py"), ("wxa16", "triton_kernels.py")):
-            tree = ast.parse((root / "turboquant_utils" / filename).read_text(encoding="utf-8"))
+            tree = ast.parse((root / "src" / "turboquant_utils" / filename).read_text(encoding="utf-8"))
             names = {}
             for node in tree.body:
                 if isinstance(node, ast.FunctionDef):
@@ -121,7 +121,7 @@ class ProfileTests(unittest.TestCase):
 
 class RuntimeDispatchTests(unittest.TestCase):
     def launch(self, path, explicit=None):
-        source = Path(__file__).resolve().parents[1] / "turboquant_utils/triton_kernels_a8.py"
+        source = Path(__file__).resolve().parents[1] / "src/turboquant_utils/triton_kernels_a8.py"
         tree = ast.parse(source.read_text(encoding="utf-8"))
         function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_launch")
         recorded = []

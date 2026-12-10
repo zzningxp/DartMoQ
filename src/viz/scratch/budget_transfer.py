@@ -8,9 +8,9 @@ accuracy under the same bit budget.
 Core idea: Same BPW, Better Loss.
 
 Usage:
-    python -m viz.budget_transfer                    # All models
-    python -m viz.budget_transfer --model dsv1      # Specific model
-    python -m viz.budget_transfer --bit 2           # Base bit width
+    PYTHONPATH=src python -m viz.budget_transfer                    # All models
+    PYTHONPATH=src python -m viz.budget_transfer --model dsv1      # Specific model
+    PYTHONPATH=src python -m viz.budget_transfer --bit 2           # Base bit width
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from matplotlib.colors import ListedColormap
 from matplotlib.patches import FancyArrowPatch, Rectangle
 from matplotlib.ticker import ScalarFormatter, LogLocator
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from viz._cache_io import (
     LayerSensitivity,

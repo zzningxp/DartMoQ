@@ -12,8 +12,8 @@ r"""result1 五模型主结果图 —— 原 Excel 版的脚本化替代（A 组
       与 CAMERA-GPTQ(2-bit)@2.0 锚点，与旧 Excel 版四模型图信息集一致）。
 输出: figs/result1-<short>.pdf（论文用）+ .png（README 用）
 用法（从仓库根运行）:
-  conda run -n dart312 python viz/result1_curves.py --model qwen3-30b-a3b --build-qwen3
-  conda run -n dart312 python viz/result1_curves.py --model deepseek-v1-moe-16b --build-moe2
+  conda run -n dart312 python src/viz/result1_curves.py --model qwen3-30b-a3b --build-qwen3
+  conda run -n dart312 python src/viz/result1_curves.py --model deepseek-v1-moe-16b --build-moe2
 
 设计（对齐论文 caption: "Experimental results (c4 perplexity) ... 0.5-3.0 bpw"）:
   五模型统一 qwen3 的 column 尺寸(3.4x2.6in/8pt): 论文内 qwen3 挂
@@ -36,7 +36,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, FixedLocator, NullFormatter
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # ---- 已验证的参考色板（dataviz reference palette，固定顺序，不轮换）----
 SERIES_STYLE = {
@@ -264,7 +264,7 @@ def build_moe2(model_id, out_csv):
     spec = MOE2_SPECS[model_id]
     src = os.path.join(os.path.dirname(out_csv), "csv", spec["src"])
     if not os.path.exists(src):
-        sys.exit(f"[!] 源表 {src} 不存在（应放在 viz/data/csv/ 下）")
+        sys.exit(f"[!] 源表 {src} 不存在（应放在 src/viz/data/csv/ 下）")
     with open(src, encoding="utf-8") as f:
         rows = list(csv.reader(f))
 
@@ -477,8 +477,9 @@ def main():
     ap.add_argument("--build-qwen3", action="store_true",
                     help="从 logs/qwen3rr/RESULTS.txt 重建 qwen3 数据 CSV")
     ap.add_argument("--build-moe2", action="store_true",
-                    help="从 viz/data/csv/moe2_gemq2__*.csv 重建四模型数据 CSV")
-    ap.add_argument("--data-dir", default="viz/data")
+                    help="从 src/viz/data/csv/moe2_gemq2__*.csv 重建四模型数据 CSV")
+    _viz_dir = os.path.dirname(os.path.abspath(__file__))
+    ap.add_argument("--data-dir", default=os.path.join(_viz_dir, "data"))
     ap.add_argument("--out-dir", default="figs")
     args = ap.parse_args()
 
@@ -486,7 +487,7 @@ def main():
     if args.build_qwen3:
         build_qwen3("logs/qwen3rr/RESULTS.txt",
                     "logs/1104.7.energy.test.log",
-                    "viz/data/csv/moe2_gemq2__qwen3-30ba3b.csv", csv_path)
+                    os.path.join(_viz_dir, "data", "csv", "moe2_gemq2__qwen3-30ba3b.csv"), csv_path)
     if args.build_moe2:
         if args.model not in MOE2_SPECS:
             sys.exit(f"[!] --build-moe2 仅用于四模型 {list(MOE2_SPECS)}, "

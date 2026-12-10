@@ -33,9 +33,9 @@ All data sourced from the cached sensitivity tensors under
 
 Usage
 -----
-    python -m viz.overlap_distribution                   # default model & layer
-    python -m viz.overlap_distribution --model olmoe-7b-1b --layer 8
-    python -m viz.overlap_distribution --skip quadratic_fit
+    PYTHONPATH=src python -m viz.overlap_distribution                   # default model & layer
+    PYTHONPATH=src python -m viz.overlap_distribution --model olmoe-7b-1b --layer 8
+    PYTHONPATH=src python -m viz.overlap_distribution --skip quadratic_fit
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Make sibling modules importable when run as a script.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from dp_utils import get_sorted_and_block_losses
 from viz._cache_io import (

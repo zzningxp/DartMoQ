@@ -14,8 +14,8 @@ the main pipeline sees.
 
 Usage
 -----
-    python -m viz.dump_activation_rates --model /home/daodao/models/OLMoE-1B-7B-0924-Instruct/
-    python -m viz.dump_activation_rates --model olmoe-7b-1b --nsamples 64
+    PYTHONPATH=src python -m viz.dump_activation_rates --model /home/daodao/models/OLMoE-1B-7B-0924-Instruct/
+    PYTHONPATH=src python -m viz.dump_activation_rates --model olmoe-7b-1b --nsamples 64
 
 If the output file already exists for a layer, that layer is skipped. Delete
 the ``intermediate_result/expert_activate/<model_id>/`` directory to force a re-dump.
@@ -31,7 +31,7 @@ import torch
 import torch.nn as nn
 
 # Make sibling modules importable when run as a script.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data_utils import get_loaders
 from dartmoq_utils import analyze_experts_activation

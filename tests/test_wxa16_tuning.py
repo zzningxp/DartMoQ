@@ -152,7 +152,7 @@ class WxA16KernelDispatchTests(unittest.TestCase):
             self.assertEqual(sum(len(getattr(kernels, name).calls) for name in names.values()), 1)
 
     def runtime_call(self, layout, profile=True, override=(128, 32, 64, 2, 3)):
-        source = Path(__file__).resolve().parents[1] / "turboquant_utils/triton_kernels.py"
+        source = Path(__file__).resolve().parents[1] / "src/turboquant_utils/triton_kernels.py"
         tree = ast.parse(source.read_text(encoding="utf-8"))
         name = {"group_first": "_triton_fused_matmul_grouped_gf", "row_major": "_triton_fused_matmul_grouped_fused",
                 "single": "triton_fused_matmul"}[layout]

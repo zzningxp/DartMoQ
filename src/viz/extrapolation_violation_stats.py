@@ -27,7 +27,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from viz._cache_io import (
     KNOWN_MODELS, load_all_layers, discover_models,
     EXPERT_ACTIVATE_ROOT, model_label,
